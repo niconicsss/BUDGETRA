@@ -639,6 +639,21 @@ class LlmTest extends TestCase
         return strtotime("+{$daysAhead} days");
     }
 
+    /**
+     * "Today" as the component sees it, not as PHP does.
+     *
+     * config/app.php sets the app timezone to UTC, so a bare strtotime('today')
+     * here is UTC midnight — but Llm::travellerToday() works in display_tz()
+     * (Asia/Manila, UTC+8). Between 16:00 and 24:00 UTC the two are different
+     * days, so tests basing an expected date on strtotime('today') pass for
+     * sixteen hours and fail for eight. This mirrors travellerTodayTs():
+     * take the date in the traveler's zone, then read it back as a timestamp.
+     */
+    private function travellerTodayTs(): int
+    {
+        return (int) strtotime(\Carbon\Carbon::today(display_tz())->toDateString());
+    }
+
     public function test_editing_dates_during_confirmation_updates_just_that_slot(): void
     {
         $user  = User::factory()->create();
@@ -2582,10 +2597,12 @@ class LlmTest extends TestCase
 
         // Each phrase says WHEN, never how long. The trip length is asked for
         // separately rather than assumed, so none of these fills an end date.
+        $today = $this->travellerTodayTs();
+
         $cases = [
-            'next week'  => strtotime('monday next week', strtotime('today')),
-            'tomorrow'   => strtotime('+1 day', strtotime('today')),
-            'next month' => strtotime('first day of next month', strtotime('today')),
+            'next week'  => strtotime('monday next week', $today),
+            'tomorrow'   => strtotime('+1 day', $today),
+            'next month' => strtotime('first day of next month', $today),
         ];
 
         foreach ($cases as $phrase => $expectedStart) {
@@ -2629,7 +2646,7 @@ class LlmTest extends TestCase
         $this->assertSame(0, $result['days']);
 
         $start = strtotime($result['from'] . ' ' . date('Y'));
-        $this->assertGreaterThanOrEqual(strtotime('today'), $start,
+        $this->assertGreaterThanOrEqual($this->travellerTodayTs(), $start,
             '"this weekend" must never resolve to a date already gone.');
         $this->assertSame('Sat', date('D', $start));
     }
@@ -2944,7 +2961,7 @@ class LlmTest extends TestCase
         Http::fake(['*' => Http::response([], 500)]);
 
         $component = $this->datesQuestionPending($user)
-            ->set('aiPrompt', date('F j', strtotime('-1 day')))
+            ->set('aiPrompt', date('F j', strtotime('-1 day', $this->travellerTodayTs())))
             ->call('automateTrip');
 
         $component->assertSet('aiDateFrom', '');
@@ -2962,11 +2979,13 @@ class LlmTest extends TestCase
 
         // The boundary case, and the one seen working in the app: a trip can start
         // today. Easy to break by making the guard one day too strict.
+        $today = $this->travellerTodayTs();
+
         $component = $this->datesQuestionPending($user)
-            ->set('aiPrompt', date('F j'))
+            ->set('aiPrompt', date('F j', $today))
             ->call('automateTrip');
 
-        $component->assertSet('aiDateFrom', date('M j'));
+        $component->assertSet('aiDateFrom', date('M j', $today));
         $component->assertSet('awaitingSlot', 'duration');
     }
 

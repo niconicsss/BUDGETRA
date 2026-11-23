@@ -1453,6 +1453,304 @@ button:disabled { opacity: 0.65; cursor: not-allowed; }
 .moments-trip-map-shell .moments-float-chip,
 .moments-overview-shell .moments-float-chip { z-index: 1001; pointer-events: none; }
 
+/* ── Moments: the Moments / Captura view toggle ─────
+   The same pill pair as the Travel Type control in the Saved Trips edit modal
+   (saved-trips.blade.php), classed instead of inlined because moments.blade.php
+   renders it twice — once per mode — and both of that view's <style> blocks are
+   mutually exclusive, so shared rules have to live here.
+
+   Departure from the original: no flex:1. That control sits in a narrow modal
+   where filling the width is right; this one sits above a full-width map, where
+   two stretched buttons would look nothing like it. */
+.moments-viewbar { margin-bottom: 12px; }
+.moments-viewbar-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+}
+.moments-viewbar-row { display: flex; gap: 8px; }
+.moments-viewbtn {
+  padding: 10px 22px; border-radius: 10px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  font-family: 'Hanken Grotesk', sans-serif;
+  border: 1.5px solid var(--border);
+  background: var(--bg-white); color: var(--muted);
+  transition: .18s;
+}
+.moments-viewbtn:hover:not(.is-active):not(:disabled) { color: var(--dark); border-color: var(--muted); }
+.moments-viewbtn.is-active {
+  border-color: var(--primary); background: var(--primary-light); color: var(--primary);
+}
+.moments-viewbtn:disabled { cursor: not-allowed; opacity: .5; }
+
+/* ── Captura: the picture picker ────────────────────
+   A modifier on .moments-photo-dropzone rather than an edit to it: that class
+   is sized for the 420px Add Pin modal, and widening it there would change the
+   modal too. Lives here for the same reason as the chips above — moments.blade
+   has two mutually exclusive <style> blocks and both modes render this. */
+.captura-dropzone {
+  flex: 1; gap: 14px; padding: 48px 24px; border-radius: 18px;
+  border-color: #E8C9B5;   /* warmer than --border, so the dashed outline reads at this size */
+}
+/* The choice cards are the click targets now, not the box around them, so the
+   shared dropzone's whole-area hover and pointer cursor are switched off here.
+   Drag-and-drop still highlights the box via .is-dragover. */
+.captura-dropzone { cursor: default; }
+.captura-dropzone:hover { border-color: #E8C9B5; background: none; }
+.captura-dropzone.is-dragover { border-color: var(--primary); background: var(--primary-light); }
+
+/* ── Captura: Collage / Video choice cards ──────────
+   Replaces the old single Upload button: the traveler picks what they are
+   making, and that choice opens the file picker. */
+.captura-choices {
+  display: grid; gap: 18px; width: 100%; max-width: 620px; margin-top: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Below this the two-line descriptions wrap to four or five lines and the
+   cards stop matching each other, so they stack instead. */
+@media (max-width: 720px) { .captura-choices { grid-template-columns: 1fr; } }
+
+.captura-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; padding: 26px 20px;
+  border: 1.5px solid var(--border-light); border-radius: 18px;
+  background: var(--bg-white); cursor: pointer;
+  font-family: 'Hanken Grotesk', sans-serif;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+.captura-choice:hover {
+  border-color: var(--primary); box-shadow: 0 8px 22px rgba(45,27,20,.10);
+  transform: translateY(-2px);
+}
+.captura-choice svg { display: block; }
+.captura-choice-title { font-size: 19px; font-weight: 800; color: var(--dark); }
+/* max-width forces the two-line wrap the mockup shows, instead of one long
+   line stretching the card. */
+.captura-choice-text { font-size: 13.5px; color: var(--muted); line-height: 1.55; max-width: 15.5em; }
+
+/* Video has no encoder behind it — ffmpeg is not installed — so it is shown
+   but visibly not the live option. */
+.captura-choice.is-unavailable { opacity: .72; }
+.captura-choice.is-unavailable:hover { border-color: var(--border); transform: none; box-shadow: none; }
+.captura-video-note { font-size: 12.5px; color: var(--primary); font-weight: 700; }
+
+/* ── Captura: the editor header ─────────────────────
+   Title left, the primary action right. Sits above the rail and the canvas,
+   so it reads as belonging to the whole editor rather than to either column. */
+.captura-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  padding-bottom: 16px; margin-bottom: 18px;
+  border-bottom: 1.5px solid var(--border-light);
+}
+.captura-modes { display: flex; align-items: center; gap: 8px; }
+.captura-header-actions { display: flex; align-items: center; gap: 12px; }
+/* Says why Download is unavailable rather than leaving a dead grey button. */
+.captura-header-hint { font-size: 12px; color: var(--muted); }
+.captura-download {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--primary); color: #fff; border: none; border-radius: 10px;
+  padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: 'Hanken Grotesk', sans-serif;
+  transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.captura-download:hover:not(:disabled) {
+  background: var(--primary-dark); transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(147,75,25,.25);
+}
+.captura-download:disabled {
+  background: var(--border); color: var(--muted);
+  cursor: not-allowed; transform: none; box-shadow: none;
+}
+/* Video sits beside the collage download; only one of them can be the
+   primary action, and the collage is the one that always works. */
+.captura-download.is-secondary {
+  background: var(--primary-light); color: var(--primary);
+}
+.captura-download.is-secondary:hover:not(:disabled) {
+  background: var(--border-light); color: var(--primary-dark);
+}
+
+/* ── Captura: video duration + the finished result ──
+   The duration pills reuse .moments-viewbtn rather than inventing a second
+   segmented style; only the row around them is new. */
+.captura-seconds { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.captura-seconds-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.captura-seconds .moments-viewbtn { padding: 7px 12px; }
+
+.captura-result {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 20px; margin-bottom: 18px;
+  background: var(--bg); border: 1.5px solid var(--border-light); border-radius: 18px;
+}
+/* The video is square; capping the height stops a tall result pushing the
+   pictures and the rail off the bottom of the screen. */
+.captura-result-player {
+  width: 100%; max-width: 420px; max-height: 420px;
+  aspect-ratio: 1 / 1; border-radius: 14px; background: #000; display: block;
+}
+.captura-result-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* .captura-download is styled for <button>; the download is an <a>, which
+   needs these explicitly or it renders as a plain underlined link. */
+a.captura-download { text-decoration: none; }
+
+/* ── Captura: the collage editor ────────────────────
+   Tool rail on the left, pictures on the right. Named apart from the app's
+   .sidebar on purpose — that is the dark main navigation with routing-aware
+   .active state, and nothing about it fits a light vertical tool rail. */
+.captura-editor {
+  display: grid; gap: 20px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+}
+/* The layout chooser is its own column rather than a strip above the photos,
+   so the grid has to make room for it while it is open. */
+.captura-editor.has-panel { grid-template-columns: 96px 268px minmax(0, 1fr); }
+.captura-rail {
+  display: flex; flex-direction: column; gap: 6px;
+  border-right: 1.5px solid var(--border-light); padding-right: 12px;
+}
+/* One rule for both the <button> and the <label>: they look identical and
+   differ only in what they do, so the styling must not hint otherwise. */
+.captura-tool {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 14px 6px; border: none; border-radius: 12px;
+  background: none; color: var(--dark);
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 12px; font-weight: 600; text-align: center;
+  cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.captura-tool:hover { background: var(--primary-light); color: var(--primary); }
+/* While its panel is open the tool stays visibly pressed, so the panel is
+   clearly attached to the thing that opened it. */
+.captura-tool.is-open { background: var(--border-light); color: var(--dark); }
+.captura-tool svg { display: block; }
+.captura-tool-note {
+  font-size: 12.5px; color: var(--primary); font-weight: 700;
+  background: var(--primary-light); border-radius: 10px;
+  padding: 10px 14px; margin-bottom: 14px;
+}
+/* A fixed rail column plus a picture grid has nowhere to go on a narrow
+   screen, so the rail lies down above the pictures instead. */
+@media (max-width: 720px) {
+  .captura-editor,
+  .captura-editor.has-panel { grid-template-columns: 1fr; }
+  .captura-rail {
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    border-right: none; border-bottom: 1.5px solid var(--border-light);
+    padding-right: 0; padding-bottom: 10px;
+  }
+  .captura-tool { flex: 0 0 auto; padding: 10px 14px; }
+  /* Stacked, the panel's right-hand divider would run down the middle of the
+     page, so it becomes an underline like the rail's. */
+  .captura-panel {
+    border-right: none; border-bottom: 1.5px solid var(--border-light);
+    padding-right: 0; padding-bottom: 16px;
+  }
+}
+
+/* ── Captura: the six collage layouts ───────────────
+   One set of grid definitions drives both the little chooser diagrams and the
+   real canvas, so a diagram can never show an arrangement the canvas does not
+   produce. Only the sizing differs between the two. */
+/* The chooser panel the Layout tool opens: a titled column of its own,
+   separated from the canvas so the diagrams never read as part of the collage
+   being built. */
+.captura-panel {
+  display: flex; flex-direction: column; gap: 14px;
+  border-right: 1.5px solid var(--border-light); padding-right: 18px;
+}
+.captura-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.captura-panel-title { font-size: 21px; font-weight: 800; color: var(--dark); }
+.captura-panel-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border: none; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.captura-panel-close:hover { background: var(--border-light); color: var(--dark); }
+
+.captura-layout-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.captura-layout-option {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1; padding: 14px;
+  border: 1.5px solid var(--border-light); border-radius: 16px;
+  background: var(--bg-white); cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.captura-layout-option:hover:not(:disabled) { border-color: var(--border); }
+.captura-layout-option.is-active { border: 2px solid var(--primary); }
+/* Disabled means "this does not fit your picture count". The card itself
+   stays legible — only the cells inside fade — so the whole set is readable
+   and it is obvious which ones are live. Opacity on the button would dim the
+   slot count too, which is the number explaining why it is unavailable. */
+.captura-layout-option:disabled { cursor: not-allowed; }
+.captura-layout-slots {
+  position: absolute; right: 12px; bottom: 7px;
+  font-size: 17px; font-weight: 700; color: #8A93A6;
+}
+.captura-layout-diagram { display: grid; width: 100%; height: 100%; gap: 7px; }
+.captura-layout-diagram i { background: #A9AFBE; border-radius: 5px; }
+.captura-layout-option:disabled .captura-layout-diagram i { background: #E3E6EB; }
+
+/* The canvas version. A fixed aspect ratio keeps the arrangement readable
+   whatever the window does — without it a two-row layout collapses to a
+   letterbox on a wide screen. */
+.captura-layout {
+  display: grid; gap: 10px;
+  aspect-ratio: 4 / 3; max-width: 760px;
+}
+.captura-layout .captura-thumb { aspect-ratio: auto; height: 100%; }
+
+/* The six, shared by diagram and canvas. The two "one on top" layouts lean on
+   the first child spanning the full width; everything else is an even grid. */
+.captura-layout-two-cols      { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.captura-layout-two-rows      { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+.captura-layout-three-cols    { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+.captura-layout-grid-2x2      { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+.captura-layout-one-top-two   { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.captura-layout-one-top-two   > :first-child { grid-column: span 2; }
+
+.captura-layout-one-top-three { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+.captura-layout-one-top-three > :first-child { grid-column: span 3; }
+
+.captura-grid {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+.captura-thumb {
+  position: relative; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden;
+  background: var(--bg); border: 1.5px solid var(--border);
+}
+.captura-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.captura-thumb-remove {
+  position: absolute; top: 7px; right: 7px;
+  width: 26px; height: 26px; border-radius: 50%; border: none;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 12px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .15s ease;
+}
+.captura-thumb-remove:hover { background: rgba(0,0,0,.78); }
+
+/* ── Moments: SVG map pins ──────────────────────────
+   Here rather than in moments.blade.php for the same reason as the chips
+   above: that view has two mutually exclusive <style> blocks, one per mode,
+   and both the all-trips map and the per-trip map render these pins. */
+.moment-pin { background: none; border: none; }
+/* On the svg, not the wrapper: drop-shadow traces the pin's actual outline,
+   so the shadow follows the head and stem instead of boxing the whole icon
+   the way box-shadow would. */
+.moment-pin svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.35));
+  transition: transform .15s ease;
+  transform-origin: 50% 100%;   /* the tip — so a hover grows the pin without moving where it points */
+}
+.moment-pin:hover svg { transform: scale(1.12); }
+/* Leaflet raises the focused marker's z-index itself; this just makes the
+   open one visually win over neighbours whose heads overlap it. */
+.leaflet-marker-icon.moment-pin:hover { z-index: 1000 !important; }
+
 /* Recent expenses */
 .expense-row {
   display: flex; align-items: center; gap: 12px;

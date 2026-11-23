@@ -6,7 +6,10 @@ use App\Models\Itinerary;
 use App\Models\Moment;
 use App\Models\MomentPhoto;
 use App\Models\Trip;
+use App\Services\CapturaCollageService;
+use App\Services\CapturaVideoService;
 use App\Services\MomentService;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -35,6 +38,13 @@ class ItineraryManager extends Component
     public array   $pinPhotos         = []; // Livewire temp uploads, newly selected
     public array   $pinExistingPhotos = []; // [['id'=>.., 'url'=>..], ...] — saved photos (edit mode)
     public ?int    $pinToDelete       = null;
+
+    // ── Captura: the traveler's own picture picks ───────────
+    // Its own feature, not Moments: these are pictures chosen from the device,
+    // with no pin and no place attached. They stay in Livewire's temporary
+    // upload storage — nothing here writes to moment_photos or anywhere else,
+    // because what happens after picking isn't decided yet.
+    public array $capturaPhotos = [];
 
     // Shown briefly (auto-clears client-side) when a pin add is blocked
     // because the target trip isn't Ongoing — see canPostMomentFor().
@@ -511,11 +521,15 @@ class ItineraryManager extends Component
             ->toArray();
     }
 
-    // Same moments as getAllMomentPinsProperty, enriched for the overview
-    // page's Timeline View — each one's day number within its OWN trip and
-    // that trip's destination (for grouping), since "Day N" only makes
-    // sense per-trip when the timeline spans every trip at once.
-    public function getAllMomentsTimelineProperty(): array
+    // Same moments as getAllMomentPinsProperty, enriched with each one's day
+    // number within its OWN trip and that trip's destination, since "Day N"
+    // only makes sense per-trip when the list spans every trip at once.
+    //
+    // No view consumes this right now: it fed the all-trips Travel Story list,
+    // which was removed along with the Map/Timeline toggle. Kept because the
+    // day numbering it wraps is non-trivial (see dayNumbersFor) and is covered
+    // by tests, so a future list has it ready rather than re-deriving it.
+    public function getAllMomentEntriesProperty(): array
     {
         $tripsById = $this->trips->keyBy('id');
 
@@ -613,8 +627,9 @@ class ItineraryManager extends Component
 
     // Same moments as getInitialPinsProperty, enriched with each one's day
     // number within the trip (Day 1, Day 2, ...) and when it was actually
-    // posted — powers the Timeline view without duplicating any stored data.
-    public function getTimelineMomentsProperty(): array
+    // posted. Like getAllMomentEntriesProperty above, nothing renders it now
+    // that the per-trip Travel Story list is gone; kept for the same reason.
+    public function getMomentEntriesProperty(): array
     {
         if (!$this->selectedTripId || !$this->selectedTrip) return [];
 
@@ -688,6 +703,326 @@ class ItineraryManager extends Component
     public function closePinModal(): void
     {
         $this->showPinModal = false;
+    }
+
+    // ── Captura ─────────────────────────────────────────────
+    public const CAPTURA_MAX_PHOTOS = 20;
+
+    /**
+     * 10MB, and the number is not arbitrary: three ceilings apply to an upload
+     * and the smallest one wins silently.
+     *
+     *   post_max_size            60M   php.ini
+     *   upload_max_filesize      25M   php.ini
+     *   Livewire temp uploads    12M   its own default rule, ['file','max:12288']
+     *
+     * Livewire's is the real limit, and it rejects a file before any rule here
+     * runs — so a cap above 12MB could never fire and would be a number shown
+     * to travelers that nothing enforces. Staying under it keeps this rule the
+     * one that actually speaks, with a message rather than a dropped request.
+     */
+    public const CAPTURA_MAX_KILOBYTES = 10240;
+
+    /**
+     * The collage arrangements, keyed so the view, the guard and the CSS
+     * modifier all name the same thing. 'slots' is the number of pictures the
+     * layout holds — the view offers only those matching the current pick
+     * count, so a picture is never silently left out of a collage.
+     *
+     * These top out at four. CAPTURA_MAX_PHOTOS allows twenty, so five or
+     * more picks match nothing; the panel says so rather than showing an
+     * empty list. See capturaLayoutsFit().
+     */
+    public const CAPTURA_LAYOUTS = [
+        'two-cols'      => ['slots' => 2, 'label' => 'Two columns'],
+        'two-rows'      => ['slots' => 2, 'label' => 'Two rows'],
+        'one-top-two'   => ['slots' => 3, 'label' => 'One on top, two below'],
+        'three-cols'    => ['slots' => 3, 'label' => 'Three columns'],
+        'grid-2x2'      => ['slots' => 4, 'label' => 'Four in a grid'],
+        'one-top-three' => ['slots' => 4, 'label' => 'One on top, three below'],
+    ];
+
+    /**
+     * The same six arrangements as fractional rectangles [x, y, w, h] of the
+     * canvas, which is what the exporter draws into.
+     *
+     * The layouts otherwise live only as CSS grids, and an exported image
+     * built from a second, hand-written interpretation of them is free to
+     * drift — giving a download that does not match the preview, which nobody
+     * notices until they open the file. These are the single definition the
+     * exporter uses, and CapturaCollageServiceTest asserts they tile the
+     * canvas exactly: areas summing to 1, no overlaps, count matching 'slots'.
+     * A mistyped coordinate fails that immediately instead of quietly
+     * producing a crooked collage.
+     */
+    public const CAPTURA_LAYOUT_SLOTS = [
+        'two-cols' => [
+            [0, 0, 0.5, 1], [0.5, 0, 0.5, 1],
+        ],
+        'two-rows' => [
+            [0, 0, 1, 0.5], [0, 0.5, 1, 0.5],
+        ],
+        'one-top-two' => [
+            [0, 0, 1, 0.5],
+            [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5],
+        ],
+        'three-cols' => [
+            [0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1],
+        ],
+        'grid-2x2' => [
+            [0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5],
+            [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5],
+        ],
+        'one-top-three' => [
+            [0, 0, 1, 0.5],
+            [0, 0.5, 1 / 3, 0.5], [1 / 3, 0.5, 1 / 3, 0.5], [2 / 3, 0.5, 1 / 3, 0.5],
+        ],
+    ];
+
+    /**
+     * Livewire state, deliberately not Alpine: adding or removing a picture is
+     * a round trip that re-renders this panel, and an Alpine-held choice would
+     * reset on every one of them. (The map elsewhere in this view uses Alpine
+     * for the opposite reason — there the state must not survive a re-render
+     * that would tear the map down.)
+     */
+    public string $capturaLayout = '';
+
+    public function selectCapturaLayout(string $key): void
+    {
+        // The view disables options that do not fit, but this method is
+        // reachable directly, so it re-checks rather than trusting that —
+        // same reasoning as the ownership re-check in removeExistingPhoto().
+        if (!isset(self::CAPTURA_LAYOUTS[$key])) return;
+        if (self::CAPTURA_LAYOUTS[$key]['slots'] !== count($this->capturaPhotos)) return;
+
+        $this->capturaLayout = $key;
+    }
+
+    /** The layouts that match the current pick count, keyed as in the table. */
+    public function getCapturaLayoutOptionsProperty(): array
+    {
+        $picked = count($this->capturaPhotos);
+
+        return collect(self::CAPTURA_LAYOUTS)
+            ->map(fn (array $l, string $key) => $l + ['key' => $key, 'fits' => $l['slots'] === $picked])
+            ->values()
+            ->toArray();
+    }
+
+    /**
+     * Drops a layout that no longer matches the pictures.
+     *
+     * Without this, picking four, choosing the 2x2 and then removing one
+     * leaves a four-slot grid holding three pictures — a visible hole that
+     * only appears after a removal, which is exactly the kind of bug that
+     * survives a casual click-through.
+     */
+    private function forgetCapturaLayoutIfItNoLongerFits(): void
+    {
+        if ($this->capturaLayout === '') return;
+
+        $slots = self::CAPTURA_LAYOUTS[$this->capturaLayout]['slots'] ?? null;
+
+        if ($slots !== count($this->capturaPhotos)) {
+            $this->capturaLayout = '';
+        }
+    }
+
+    /**
+     * Validates the moment a picture is picked rather than at some later
+     * submit, because there is no submit: Captura only picks for now. A bad
+     * file has to be refused while the traveler is still looking at it.
+     */
+    public function updatedCapturaPhotos(): void
+    {
+        try {
+            $this->validate([
+                'capturaPhotos'   => 'array|max:' . self::CAPTURA_MAX_PHOTOS,
+                'capturaPhotos.*' => 'image|max:' . self::CAPTURA_MAX_KILOBYTES,
+            ], [
+                'capturaPhotos.max'     => 'You can pick up to ' . self::CAPTURA_MAX_PHOTOS . ' pictures at a time.',
+                'capturaPhotos.*.image' => 'That file is not a picture.',
+                'capturaPhotos.*.max'   => 'Each picture has to be 10MB or smaller.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Drop whatever cannot be previewed before letting the error
+            // surface. The panel calls temporaryUrl() on every pick to draw
+            // its thumbnails, and that throws FileNotPreviewableException on
+            // a non-image — so without this the page dies on render instead
+            // of showing the validation message that was just raised.
+            $this->capturaPhotos = array_values(array_filter(
+                $this->capturaPhotos,
+                fn ($file) => str_starts_with((string) $file->getMimeType(), 'image/')
+            ));
+
+            $this->forgetCapturaLayoutIfItNoLongerFits();
+            $this->forgetCapturaVideo();
+
+            throw $e;
+        }
+
+        $this->forgetCapturaLayoutIfItNoLongerFits();
+        $this->forgetCapturaVideo();
+    }
+
+    public function removeCapturaPhoto(int $index): void
+    {
+        unset($this->capturaPhotos[$index]);
+        // Re-indexed for the same reason as removeNewPhoto() below: leaving a
+        // sparse array makes Livewire render gaps in the grid, and the next
+        // remove then targets the wrong picture.
+        $this->capturaPhotos = array_values($this->capturaPhotos);
+
+        $this->forgetCapturaLayoutIfItNoLongerFits();
+        $this->forgetCapturaVideo();
+    }
+
+    /**
+     * Builds the collage and hands it straight back as a download. Nothing is
+     * written to disk, so there is no stored file to scope to a trip or clean
+     * up later — the download is the output.
+     *
+     * Returns null rather than a response when there is nothing valid to
+     * render; the button is disabled in that state, but the action is
+     * reachable directly and must not trust that.
+     */
+    public function downloadCapturaCollage(CapturaCollageService $collages)
+    {
+        if ($this->capturaLayout === '') return null;
+
+        $slots = self::CAPTURA_LAYOUTS[$this->capturaLayout]['slots'] ?? null;
+        if ($slots !== count($this->capturaPhotos)) return null;
+
+        $bytes = $collages->render($this->capturaPhotos, $this->capturaLayout);
+        if ($bytes === null) return null;
+
+        $name = 'captura-collage-' . now()->format('Y-m-d') . '.jpg';
+
+        return response()->streamDownload(
+            fn () => print($bytes),
+            $name,
+            ['Content-Type' => 'image/jpeg'],
+        );
+    }
+
+    /**
+     * Whether a video can be made at all. ffmpeg is a machine-level install,
+     * so this is false on a teammate's laptop and on most hosts — the card
+     * reads this and keeps saying "not ready" there instead of offering a
+     * button that throws.
+     */
+    public function getCapturaVideoReadyProperty(): bool
+    {
+        return app(CapturaVideoService::class)->isAvailable();
+    }
+
+    /**
+     * Which editor is open: 'collage' or 'video'. They share the picked
+     * pictures and nothing else — Collage has the Layout rail and produces a
+     * JPEG, Video has the duration control and produces an MP4.
+     *
+     * Livewire rather than Alpine, like capturaLayout and capturaSeconds:
+     * picking or removing a picture re-renders this panel, and an Alpine-held
+     * mode would silently drop back to collage every time.
+     */
+    public string $capturaMode = 'collage';
+
+    public function setCapturaMode(string $mode): void
+    {
+        if (!in_array($mode, ['collage', 'video'], true)) return;
+
+        // Refused rather than merely hidden: without ffmpeg the video editor's
+        // only action cannot run, so landing in it would be a dead end.
+        if ($mode === 'video' && !$this->capturaVideoReady) return;
+
+        $this->capturaMode = $mode;
+    }
+
+    /** How long each picture is held. Validated against the service's list. */
+    public int $capturaSeconds = CapturaVideoService::DEFAULT_SECONDS;
+
+    /** The generated video, relative to the public disk. '' when there is none. */
+    public string $capturaVideoPath = '';
+
+    public function updatedCapturaSeconds(): void
+    {
+        if (!in_array($this->capturaSeconds, CapturaVideoService::ALLOWED_SECONDS, true)) {
+            $this->capturaSeconds = CapturaVideoService::DEFAULT_SECONDS;
+        }
+
+        $this->forgetCapturaVideo();
+    }
+
+    public function getCapturaVideoUrlProperty(): string
+    {
+        return $this->capturaVideoPath === ''
+            ? ''
+            : Storage::disk('public')->url($this->capturaVideoPath);
+    }
+
+    /** Total length of the video the current picks would produce, in seconds. */
+    public function getCapturaVideoLengthProperty(): int
+    {
+        return count($this->capturaPhotos) * $this->capturaSeconds;
+    }
+
+    public function createCapturaVideo(CapturaVideoService $videos): void
+    {
+        if (!$videos->isAvailable()) return;
+        if (count($this->capturaPhotos) < 2) return;
+
+        $bytes = $videos->render($this->capturaPhotos, $this->capturaSeconds);
+        if ($bytes === null) return;
+
+        $this->forgetCapturaVideo();
+        $this->pruneOldCapturaVideos();
+
+        $path = 'captura-videos/' . bin2hex(random_bytes(8)) . '.mp4';
+        Storage::disk('public')->put($path, $bytes);
+
+        $this->capturaVideoPath = $path;
+    }
+
+    /**
+     * Drops the generated video, file and all.
+     *
+     * Called whenever the inputs change, because a video left on screen after
+     * its pictures change is worse than no video: it still plays, still
+     * downloads, and silently disagrees with the photos underneath it. The
+     * mismatch only appears after a second action, which is how it would
+     * survive a casual click-through.
+     */
+    public function forgetCapturaVideo(): void
+    {
+        if ($this->capturaVideoPath === '') return;
+
+        Storage::disk('public')->delete($this->capturaVideoPath);
+        $this->capturaVideoPath = '';
+    }
+
+    /**
+     * Nothing else would ever remove these. Without it every attempt leaves a
+     * few hundred KB behind forever — the same reason Livewire prunes its own
+     * temporary uploads.
+     */
+    private function pruneOldCapturaVideos(): void
+    {
+        $disk   = Storage::disk('public');
+        $cutoff = now()->subDay()->getTimestamp();
+
+        foreach ($disk->files('captura-videos') as $file) {
+            if ($disk->lastModified($file) < $cutoff) {
+                $disk->delete($file);
+            }
+        }
+    }
+
+    public function clearCapturaPhotos(): void
+    {
+        $this->capturaPhotos = [];
+        $this->capturaLayout = '';
+        $this->forgetCapturaVideo();
     }
 
     public function removeNewPhoto(int $index): void

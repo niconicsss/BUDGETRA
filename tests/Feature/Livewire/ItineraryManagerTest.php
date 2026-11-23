@@ -591,9 +591,9 @@ class ItineraryManagerTest extends TestCase
             ->assertSet('showPinModal', false);
     }
 
-    // ── Moments: travel story timeline ──────────────────────
+    // ── Moments: entry data (day numbers, ordering, fields) ──
 
-    public function test_timeline_moments_computes_correct_day_numbers(): void
+    public function test_moment_entries_computes_correct_day_numbers(): void
     {
         $user = User::factory()->create();
         $trip = $this->makeTrip($user); // start_date = today, end_date = today+3
@@ -605,10 +605,10 @@ class ItineraryManagerTest extends TestCase
             ->test(ItineraryManager::class, ['tab' => 'moments'])
             ->call('selectTrip', $trip->id);
 
-        $timeline = collect($component->get('timelineMoments'))->keyBy('id');
+        $entries = collect($component->get('momentEntries'))->keyBy('id');
 
-        $this->assertSame(1, $timeline[$dayOne->id]['day_number']);
-        $this->assertSame(3, $timeline[$dayThree->id]['day_number']);
+        $this->assertSame(1, $entries[$dayOne->id]['day_number']);
+        $this->assertSame(3, $entries[$dayThree->id]['day_number']);
     }
 
     /**
@@ -631,17 +631,17 @@ class ItineraryManagerTest extends TestCase
             ->test(ItineraryManager::class, ['tab' => 'moments'])
             ->call('selectTrip', $trip->id);
 
-        $timeline = collect($component->get('timelineMoments'))->keyBy('id');
+        $entries = collect($component->get('momentEntries'))->keyBy('id');
 
-        $this->assertSame(1, $timeline[$dayBefore->id]['day_number']);
-        $this->assertSame(1, $timeline[$wayBefore->id]['day_number']);
+        $this->assertSame(1, $entries[$dayBefore->id]['day_number']);
+        $this->assertSame(1, $entries[$wayBefore->id]['day_number']);
 
         // And an in-window moment still counts from the start, not from
         // whichever moment happens to be earliest.
-        $this->assertSame(2, $timeline[$dayTwo->id]['day_number']);
+        $this->assertSame(2, $entries[$dayTwo->id]['day_number']);
     }
 
-    public function test_timeline_moments_ordered_by_visited_date(): void
+    public function test_moment_entries_ordered_by_visited_date(): void
     {
         $user    = User::factory()->create();
         $trip    = $this->makeTrip($user);
@@ -652,13 +652,13 @@ class ItineraryManagerTest extends TestCase
             ->test(ItineraryManager::class, ['tab' => 'moments'])
             ->call('selectTrip', $trip->id);
 
-        $timeline = $component->get('timelineMoments');
+        $entries = $component->get('momentEntries');
 
-        $this->assertSame('Earlier Spot', $timeline[0]['place_name']);
-        $this->assertSame('Later Spot', $timeline[1]['place_name']);
+        $this->assertSame('Earlier Spot', $entries[0]['place_name']);
+        $this->assertSame('Later Spot', $entries[1]['place_name']);
     }
 
-    public function test_timeline_moments_includes_posted_at_and_photo_urls_fields(): void
+    public function test_moment_entries_includes_posted_at_and_photo_urls_fields(): void
     {
         $user = User::factory()->create();
         $trip = $this->makeTrip($user);
@@ -668,20 +668,558 @@ class ItineraryManagerTest extends TestCase
             ->test(ItineraryManager::class, ['tab' => 'moments'])
             ->call('selectTrip', $trip->id);
 
-        $timeline = $component->get('timelineMoments');
+        $entries = $component->get('momentEntries');
 
-        $this->assertArrayHasKey('posted_at', $timeline[0]);
-        $this->assertArrayHasKey('photo_urls', $timeline[0]);
-        $this->assertSame('Nice place', $timeline[0]['description']);
+        $this->assertArrayHasKey('posted_at', $entries[0]);
+        $this->assertArrayHasKey('photo_urls', $entries[0]);
+        $this->assertSame('Nice place', $entries[0]['description']);
     }
 
-    public function test_timeline_moments_empty_when_user_has_no_trips(): void
+    public function test_moment_entries_empty_when_user_has_no_trips(): void
     {
         $user = User::factory()->create();
 
         $component = Livewire::actingAs($user)->test(ItineraryManager::class, ['tab' => 'moments']);
 
-        $this->assertSame([], $component->get('timelineMoments'));
+        $this->assertSame([], $component->get('momentEntries'));
+    }
+
+    // ── Captura: the traveler's own picture picks ───────────
+    // Captura is its own feature: nothing here should touch a Moment, a pin,
+    // or moment_photos. Picks stay in Livewire's temporary upload storage.
+
+    public function test_picking_pictures_fills_captura_photos(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [
+                UploadedFile::fake()->image('siargao.jpg'),
+                UploadedFile::fake()->image('bohol.png'),
+            ])
+            ->assertHasNoErrors()
+            ->assertCount('capturaPhotos', 2);
+    }
+
+    public function test_a_non_image_is_refused_and_does_not_break_the_page(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [UploadedFile::fake()->create('itinerary.pdf', 120)]);
+
+        $component->assertHasErrors(['capturaPhotos.0' => 'image']);
+
+        // And it must be gone, not merely flagged: the panel draws thumbnails
+        // with temporaryUrl(), which throws FileNotPreviewableException on a
+        // non-image and takes the whole view down with it.
+        $component->assertCount('capturaPhotos', 0);
+        $component->assertOk();
+    }
+
+    public function test_a_picture_over_the_size_cap_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        // Deliberately inside Livewire's own 12MB temp-upload ceiling: past
+        // that it refuses the file outright and this rule never gets to speak.
+        $tooBig = UploadedFile::fake()->image('huge.jpg')
+            ->size(ItineraryManager::CAPTURA_MAX_KILOBYTES + 256);
+
+        $this->assertLessThan(12288, ItineraryManager::CAPTURA_MAX_KILOBYTES + 256,
+            'The oversize fixture has to stay under Livewire temp-upload cap, or Livewire rejects it first and this tests nothing.');
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [$tooBig])
+            ->assertHasErrors(['capturaPhotos.0' => 'max']);
+    }
+
+    public function test_removing_a_picture_drops_the_right_one_and_reindexes(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [
+                UploadedFile::fake()->image('first.jpg'),
+                UploadedFile::fake()->image('second.jpg'),
+                UploadedFile::fake()->image('third.jpg'),
+            ])
+            ->call('removeCapturaPhoto', 1);
+
+        $component->assertCount('capturaPhotos', 2);
+
+        // Re-indexed, not sparse: a gap here renders holes in the grid and
+        // makes the next remove target the wrong picture.
+        $remaining = $component->get('capturaPhotos');
+        $this->assertSame([0, 1], array_keys($remaining));
+        $this->assertSame('first.jpg', $remaining[0]->getClientOriginalName());
+        $this->assertSame('third.jpg', $remaining[1]->getClientOriginalName());
+    }
+
+    public function test_clearing_drops_every_picked_picture(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [
+                UploadedFile::fake()->image('a.jpg'),
+                UploadedFile::fake()->image('b.jpg'),
+            ])
+            ->call('clearCapturaPhotos')
+            ->assertCount('capturaPhotos', 0);
+    }
+
+    public function test_captura_does_not_create_any_moment(): void
+    {
+        $user = User::factory()->create();
+        $trip = $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', [UploadedFile::fake()->image('loose.jpg')]);
+
+        // The whole point of Captura being separate from Moments.
+        $this->assertDatabaseCount('moments', 0);
+        $this->assertDatabaseCount('moment_photos', 0);
+    }
+
+    // ── Captura: collage layouts ────────────────────────────
+
+    /** Picks n fake images, which is what decides the layouts on offer. */
+    private function pickCaptura(int $n): array
+    {
+        return array_map(
+            fn (int $i) => UploadedFile::fake()->image("pick{$i}.jpg"),
+            range(1, $n)
+        );
+    }
+
+    public function test_a_layout_matching_the_picture_count_is_accepted(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(4))
+            ->call('selectCapturaLayout', 'grid-2x2')
+            ->assertSet('capturaLayout', 'grid-2x2');
+    }
+
+    public function test_a_layout_with_the_wrong_slot_count_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        // Two pictures cannot fill a four-slot grid; the view disables this
+        // option, but the action is reachable directly and must refuse it.
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('selectCapturaLayout', 'grid-2x2')
+            ->assertSet('capturaLayout', '');
+    }
+
+    public function test_an_unknown_layout_key_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('selectCapturaLayout', 'spiral-of-doom')
+            ->assertSet('capturaLayout', '');
+    }
+
+    public function test_removing_a_picture_drops_a_layout_that_no_longer_fits(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        // The bug this guards: a four-slot grid left holding three pictures
+        // renders a visible hole, and only after a removal — easy to miss.
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(4))
+            ->call('selectCapturaLayout', 'grid-2x2')
+            ->assertSet('capturaLayout', 'grid-2x2')
+            ->call('removeCapturaPhoto', 0)
+            ->assertSet('capturaLayout', '');
+    }
+
+    public function test_adding_pictures_past_the_layout_drops_it_too(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('selectCapturaLayout', 'two-cols')
+            ->assertSet('capturaLayout', 'two-cols')
+            ->set('capturaPhotos', $this->pickCaptura(5))
+            ->assertSet('capturaLayout', '');
+    }
+
+    public function test_clearing_pictures_clears_the_layout(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(3))
+            ->call('selectCapturaLayout', 'three-cols')
+            ->call('clearCapturaPhotos')
+            ->assertSet('capturaLayout', '');
+    }
+
+    public function test_only_layouts_matching_the_count_are_marked_as_fitting(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(3));
+
+        $fitting = collect($component->get('capturaLayoutOptions'))
+            ->where('fits', true)->pluck('key')->sort()->values()->all();
+
+        // All six stay in the list — they are disabled, not hidden.
+        $this->assertCount(6, $component->get('capturaLayoutOptions'));
+        $this->assertSame(['one-top-two', 'three-cols'], $fitting);
+    }
+
+    public function test_five_or_more_pictures_fit_no_layout(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        // The gap the six reference layouts leave: they hold 2-4, but up to
+        // CAPTURA_MAX_PHOTOS can be picked. The panel explains it; this pins
+        // the fact that nothing silently matches.
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(5));
+
+        $this->assertEmpty(
+            collect($component->get('capturaLayoutOptions'))->where('fits', true)
+        );
+    }
+
+    public function test_downloading_without_a_layout_produces_nothing(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        // The header button is disabled in this state, but the action is
+        // reachable directly and must refuse rather than render a bare grid.
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(3))
+            ->call('downloadCapturaCollage')
+            ->assertNoFileDownloaded();
+    }
+
+    public function test_a_chosen_layout_downloads_a_jpeg(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(4))
+            ->call('selectCapturaLayout', 'grid-2x2')
+            ->call('downloadCapturaCollage')
+            ->assertFileDownloaded('captura-collage-' . now()->format('Y-m-d') . '.jpg');
+    }
+
+    // ── Captura: generating a video ─────────────────────────
+
+    private function skipWithoutFfmpeg(): void
+    {
+        if (!app(\App\Services\CapturaVideoService::class)->isAvailable()) {
+            $this->markTestSkipped('ffmpeg is not installed on this machine.');
+        }
+    }
+
+    public function test_the_duration_defaults_to_two_seconds(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->assertSet('capturaSeconds', 2);
+    }
+
+    public function test_an_unsupported_duration_falls_back_to_the_default(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaSeconds', 99)
+            ->assertSet('capturaSeconds', 2);
+    }
+
+    public function test_the_stated_length_is_photos_times_seconds(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(3))
+            ->set('capturaSeconds', 3)
+            ->assertSet('capturaVideoLength', 9);
+    }
+
+    public function test_the_mode_defaults_to_collage(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->assertSet('capturaMode', 'collage');
+    }
+
+    public function test_the_video_card_selects_the_video_editor(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->call('setCapturaMode', 'video')
+            ->assertSet('capturaMode', 'video');
+    }
+
+    public function test_the_collage_card_selects_the_collage_editor(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->call('setCapturaMode', 'video')
+            ->call('setCapturaMode', 'collage')
+            ->assertSet('capturaMode', 'collage');
+    }
+
+    public function test_an_unknown_mode_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->call('setCapturaMode', 'slideshow')
+            ->assertSet('capturaMode', 'collage');
+    }
+
+    public function test_the_video_editor_is_refused_without_ffmpeg(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $this->app->instance(
+            \App\Services\CapturaVideoService::class,
+            new class extends \App\Services\CapturaVideoService {
+                public function isAvailable(): bool
+                {
+                    return false;
+                }
+            }
+        );
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->call('setCapturaMode', 'video')
+            ->assertSet('capturaMode', 'collage');
+    }
+
+    public function test_switching_modes_keeps_the_pictures_and_the_layout(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('selectCapturaLayout', 'two-cols')
+            ->call('setCapturaMode', 'video')
+            ->call('setCapturaMode', 'collage');
+
+        $component->assertSet('capturaLayout', 'two-cols');
+        $this->assertCount(2, $component->get('capturaPhotos'));
+    }
+
+    public function test_switching_modes_keeps_a_generated_video(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo');
+
+        $path = $component->get('capturaVideoPath');
+        $this->assertNotSame('', $path);
+
+        $component->call('setCapturaMode', 'collage')
+            ->call('setCapturaMode', 'video')
+            ->assertSet('capturaVideoPath', $path);
+    }
+
+    public function test_creating_a_video_stores_a_playable_file(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo');
+
+        $path = $component->get('capturaVideoPath');
+
+        $this->assertNotSame('', $path);
+        Storage::disk('public')->assertExists($path);
+    }
+
+    /**
+     * The whole reason the stored video is discarded on input changes: left
+     * alone it keeps playing and downloading while silently disagreeing with
+     * the pictures below it.
+     */
+    public function test_adding_a_picture_discards_the_video_and_its_file(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo');
+
+        $path = $component->get('capturaVideoPath');
+        $this->assertNotSame('', $path);
+
+        $component->set('capturaPhotos', $this->pickCaptura(3));
+
+        $component->assertSet('capturaVideoPath', '');
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_removing_a_picture_discards_the_video(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(3))
+            ->call('createCapturaVideo')
+            ->call('removeCapturaPhoto', 0);
+
+        $component->assertSet('capturaVideoPath', '');
+    }
+
+    public function test_changing_the_duration_discards_the_video(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $component = Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo')
+            ->set('capturaSeconds', 3);
+
+        $component->assertSet('capturaVideoPath', '');
+    }
+
+    public function test_make_another_clears_the_video(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo')
+            ->call('forgetCapturaVideo')
+            ->assertSet('capturaVideoPath', '');
+    }
+
+    public function test_a_single_picture_creates_nothing(): void
+    {
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(1))
+            ->call('createCapturaVideo')
+            ->assertSet('capturaVideoPath', '');
+    }
+
+    /** Nothing else would ever remove these; one per attempt would pile up. */
+    public function test_old_videos_are_pruned_but_fresh_ones_are_kept(): void
+    {
+        $this->skipWithoutFfmpeg();
+
+        $user = User::factory()->create();
+        $this->makeTrip($user);
+
+        $disk = Storage::disk('public');
+        $disk->put('captura-videos/stale.mp4', 'old');
+        $disk->put('captura-videos/recent.mp4', 'new');
+
+        // Backdate one past the day-old cutoff.
+        touch($disk->path('captura-videos/stale.mp4'), now()->subDays(2)->getTimestamp());
+
+        Livewire::actingAs($user)
+            ->test(ItineraryManager::class, ['tab' => 'moments'])
+            ->set('capturaPhotos', $this->pickCaptura(2))
+            ->call('createCapturaVideo');
+
+        $disk->assertMissing('captura-videos/stale.mp4');
+        $disk->assertExists('captura-videos/recent.mp4');
     }
 
     // ── The per-trip map's hint chip ────────────────────────────────
