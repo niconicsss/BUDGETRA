@@ -84,4 +84,11 @@ return [
         'key' => env('CURRENCY_CONVERTER_KEY', ''),
     ],
 
+    // ffmpeg, for the Captura video maker. Set FFMPEG_BINARY to a full path
+    // to use a particular build; otherwise the copy in tools/ffmpeg/bin is
+    // used when present, then whatever ffmpeg is on the PATH.
+    'ffmpeg' => [
+        'binary' => env('FFMPEG_BINARY'),
+    ],
+
 ];

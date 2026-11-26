@@ -178,9 +178,16 @@ class CapturaVideoServiceTest extends TestCase
     /** @return array<string,string> */
     private function probe(string $file): array
     {
+        // The ffprobe that ships beside the ffmpeg the service found (e.g.
+        // tools/ffmpeg/bin), which need not be on the PATH; bare "ffprobe"
+        // otherwise.
+        $ffmpeg  = CapturaVideoService::locateBinary();
+        $sibling = $ffmpeg ? dirname($ffmpeg) . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'ffprobe.exe' : 'ffprobe') : null;
+        $ffprobe = $sibling && is_file($sibling) ? escapeshellarg($sibling) : 'ffprobe';
+
         $out = [];
         exec(
-            'ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height '
+            $ffprobe . ' -v error -show_entries format=duration -show_entries stream=codec_name,width,height '
             . '-of default=noprint_wrappers=1 ' . escapeshellarg($file) . ' 2>&1',
             $out
         );

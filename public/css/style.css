@@ -1493,6 +1493,30 @@ button:disabled { opacity: 0.65; cursor: not-allowed; }
 }
 .moments-viewbtn:disabled { cursor: not-allowed; opacity: .5; }
 
+/* Moments view switch (Map View / Captura): one rounded tray, icon + label
+   tabs, the current one lifted onto a white chip in primary. Its own classes
+   because .moments-viewbtn above also styles Captura's duration pills. */
+.moments-tabs {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px; margin-bottom: 12px;
+  background: var(--border-light); border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.moments-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border: none; border-radius: 12px;
+  background: transparent; color: var(--muted);
+  font-family: 'Hanken Grotesk', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: background .18s, color .18s, box-shadow .18s;
+}
+.moments-tab i { font-size: 13px; }
+.moments-tab:hover:not(.is-active) { color: var(--dark); }
+.moments-tab.is-active {
+  background: var(--bg-white); color: var(--primary);
+  box-shadow: 0 2px 8px rgba(45,27,20,.10);
+}
+.moments-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
 /* ── Captura: the picture picker ────────────────────
    A modifier on .moments-photo-dropzone rather than an edit to it: that class
    is sized for the 420px Add Pin modal, and widening it there would change the

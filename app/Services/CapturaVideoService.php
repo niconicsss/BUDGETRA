@@ -31,7 +31,28 @@ class CapturaVideoService
 
     private function binary(): ?string
     {
-        return $this->binary ??= (new ExecutableFinder())->find('ffmpeg');
+        return $this->binary ??= self::locateBinary();
+    }
+
+    /**
+     * Where ffmpeg is, in order: FFMPEG_BINARY (config services.ffmpeg.binary)
+     * when it points at a real file; the copy kept in the project at
+     * tools/ffmpeg/bin (gitignored, see tools/README.md); then the PATH. Null
+     * when none of them has one, which leaves the video maker switched off.
+     */
+    public static function locateBinary(): ?string
+    {
+        $configured = config('services.ffmpeg.binary');
+        if (is_string($configured) && $configured !== '' && is_file($configured)) {
+            return $configured;
+        }
+
+        $bundled = base_path('tools/ffmpeg/bin/' . (PHP_OS_FAMILY === 'Windows' ? 'ffmpeg.exe' : 'ffmpeg'));
+        if (is_file($bundled)) {
+            return $bundled;
+        }
+
+        return (new ExecutableFinder())->find('ffmpeg');
     }
 
     public function render(array $photos, int $secondsPerPhoto = self::DEFAULT_SECONDS): ?string

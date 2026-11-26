@@ -26,3 +26,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /guide.md
+
+# ffmpeg build for the Captura video maker: ~700MB of binaries, over
+# GitHub's 100MB file limit. Each machine downloads its own; see
+# tools/README.md.
+/tools/ffmpeg/

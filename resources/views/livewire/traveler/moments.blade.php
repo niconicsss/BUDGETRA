@@ -35,19 +35,15 @@
      re-render it. --}}
 <div x-data="{ view: 'moments' }">
 
-    {{-- Same pill pair as the Travel Type control in the Saved Trips edit
-         modal (saved-trips.blade.php) — the styles are classed rather than
-         inlined there because this view renders the control twice. --}}
-    <div class="moments-viewbar">
-        <div class="moments-viewbar-label">View</div>
-        <div class="moments-viewbar-row">
-            <button type="button" class="moments-viewbtn"
-                    :class="{ 'is-active': view === 'moments' }"
-                    @click="view = 'moments'">Moments</button>
-            <button type="button" class="moments-viewbtn"
-                    :class="{ 'is-active': view === 'captura' }"
-                    @click="view = 'captura'">Captura</button>
-        </div>
+    {{-- Map View / Captura switch (.moments-tabs in style.css). Classed,
+         not inlined, because this view renders it twice: once per mode. --}}
+    <div class="moments-tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" class="moments-tab"
+                :class="{ 'is-active': view === 'moments' }" :aria-selected="view === 'moments'"
+                @click="view = 'moments'"><i class="fa-solid fa-map-location-dot"></i> Map View</button>
+        <button type="button" role="tab" class="moments-tab"
+                :class="{ 'is-active': view === 'captura' }" :aria-selected="view === 'captura'"
+                @click="view = 'captura'"><i class="fa-solid fa-images"></i> Captura</button>
     </div>
 
     <div x-show="view === 'moments'">
@@ -102,16 +98,13 @@
     </button>
 
     @if ($selectedTripId && $this->selectedTrip)
-    <div class="moments-viewbar">
-        <div class="moments-viewbar-label">View</div>
-        <div class="moments-viewbar-row">
-            <button type="button" class="moments-viewbtn"
-                    :class="{ 'is-active': view === 'moments' }"
-                    @click="view = 'moments'">Moments</button>
-            <button type="button" class="moments-viewbtn"
-                    :class="{ 'is-active': view === 'captura' }"
-                    @click="view = 'captura'">Captura</button>
-        </div>
+    <div class="moments-tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" class="moments-tab"
+                :class="{ 'is-active': view === 'moments' }" :aria-selected="view === 'moments'"
+                @click="view = 'moments'"><i class="fa-solid fa-map-location-dot"></i> Map View</button>
+        <button type="button" role="tab" class="moments-tab"
+                :class="{ 'is-active': view === 'captura' }" :aria-selected="view === 'captura'"
+                @click="view = 'captura'"><i class="fa-solid fa-images"></i> Captura</button>
     </div>
     @endif
 
