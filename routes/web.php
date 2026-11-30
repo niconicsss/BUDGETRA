@@ -18,6 +18,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/login',   [Auth\LoginController::class, 'login']);
     Route::get('/register', [Auth\RegisterController::class, 'showForm'])->name('register');
     Route::post('/register',[Auth\RegisterController::class, 'store']);
+
+    // Forgot password, by emailed 6-digit code: email → code → new password.
+    Route::get('/forgot-password',               [Auth\PasswordResetController::class, 'showRequestForm'])->name('password.request');
+    Route::post('/forgot-password',              [Auth\PasswordResetController::class, 'sendCode'])->name('password.email')->middleware('throttle:5,1');
+    Route::get('/forgot-password/code',          [Auth\PasswordResetController::class, 'showCodeForm'])->name('password.code');
+    Route::post('/forgot-password/code',         [Auth\PasswordResetController::class, 'verifyCode'])->name('password.code.verify')->middleware('throttle:10,1'); // 5 wrong tries per code is the real limit; this only stops floods
+    Route::post('/forgot-password/code/resend',  [Auth\PasswordResetController::class, 'resendCode'])->name('password.code.resend')->middleware('throttle:5,1');
+    Route::get('/forgot-password/new-password',  [Auth\PasswordResetController::class, 'showNewPasswordForm'])->name('password.new');
+    Route::post('/forgot-password/new-password', [Auth\PasswordResetController::class, 'saveNewPassword'])->name('password.new.save')->middleware('throttle:5,1');
 });
 
 Route::post('/logout', [Auth\LoginController::class, 'logout'])

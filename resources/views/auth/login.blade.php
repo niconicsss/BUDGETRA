@@ -48,6 +48,11 @@
                  style.css would otherwise paint it red the moment the page
                  opens. A refused submit still marks the empty fields
                  (.is-invalid, from auth-form.js or the server). --}}
+            {{-- "Your password has been changed", after a reset. --}}
+            @if (session('status'))
+            <div class="alert alert-success" role="status">{{ session('status') }}</div>
+            @endif
+
             <form method="POST" action="{{ route('login') }}" class="auth-labels-inside auth-submit-errors-only">
                 @csrf
 
@@ -75,6 +80,9 @@
                         </span>
                     </div>
                     @error('password')<div class="error">{{ $message }}</div>@enderror
+                    <div class="auth-forgot">
+                        <a href="{{ route('password.request') }}">Forgot password?</a>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-lg btn-block" data-busy-label="Signing in…">
