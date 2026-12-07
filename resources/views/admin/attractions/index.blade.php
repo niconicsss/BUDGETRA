@@ -41,7 +41,6 @@
                 data-category="{{ $attr->category }}"
                 data-region="{{ $attr->region }}"
                 data-rating="{{ $attr->rating }}"
-                data-estimated-cost="{{ $attr->estimated_cost }}"
                 data-description="{{ $attr->description }}"
                 data-image="{{ $attr->image ? asset('storage/' . $attr->image) : '' }}"
                 title="Edit"><i class="fa-solid fa-pen"></i></button>
@@ -129,13 +128,7 @@
                         <input type="number" step="0.1" min="0" max="5" name="rating" id="attrModalRating" class="admin-input" value="{{ old('rating') }}">
                         @error('rating')<div class="admin-form-error">{{ $message }}</div>@enderror
                     </div>
-                    <div class="admin-form-group">
-                        <label>Estimated Cost ({{ currency_symbol() }} per person)</label>
-                        <input type="number" step="0.01" min="0" name="estimated_cost" id="attrModalEstimatedCost" class="admin-input" value="{{ old('estimated_cost') }}">
-                        @error('estimated_cost')<div class="admin-form-error">{{ $message }}</div>@enderror
-                    </div>
                 </div>
-                <small class="admin-form-hint" style="margin-top:-10px;margin-bottom:16px;">Typical per-person cost to visit — used to compute the "cost matched estimate" figure against traveler reviews.</small>
                 <div class="admin-form-group">
                     <label>Description</label>
                     <textarea name="description" id="attrModalDescription" class="admin-input" rows="4">{{ old('description') }}</textarea>
@@ -213,7 +206,6 @@
             document.getElementById('attrModalCategory').value       = values.category      || '';
             document.getElementById('attrModalRegion').value         = values.region        || 'local';
             document.getElementById('attrModalRating').value         = values.rating        || '';
-            document.getElementById('attrModalEstimatedCost').value  = values.estimatedCost || '';
             document.getElementById('attrModalDescription').value    = values.description   || '';
             // The dropzone keeps the last chosen filename otherwise, and it
             // would be describing a file the reopened dialog no longer holds.
