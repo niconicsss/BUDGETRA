@@ -112,7 +112,7 @@ return [
             // array_replace rather than spread, which renumbers integer keys.
             'options' => array_replace(
                 env('DB_PERSISTENT', false) ? [PDO::ATTR_PERSISTENT => true] : [],
-                defined('PDO::PGSQL_ATTR_DISABLE_PREPARES') ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true] : [],
+                defined('Pdo\Pgsql::ATTR_DISABLE_PREPARES') ? [Pdo\Pgsql::ATTR_DISABLE_PREPARES => true] : [],
             ),
         ],
 
