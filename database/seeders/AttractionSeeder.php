@@ -416,11 +416,14 @@ class AttractionSeeder extends Seeder
                 'description' => 'An oceanfront amusement pier with a Ferris wheel, arcade, and beach boardwalk.'],
         ];
 
+        // Foreign destinations are "international"; the rest are Philippine
+        // places and stay "local".
+        $international = require database_path('data/international_attraction_destinations.php');
+
         foreach ($attractions as $a) {
-            // Every destination in this seeder is a Philippine city.
             Attraction::firstOrCreate(
                 ['name' => $a['name'], 'destination' => $a['destination']],
-                [...$a, 'region' => 'local']
+                [...$a, 'region' => in_array($a['destination'], $international, true) ? 'international' : 'local']
             );
         }
     }
