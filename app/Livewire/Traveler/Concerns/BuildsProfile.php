@@ -26,7 +26,7 @@ trait BuildsProfile
         if ($hasBudget) {
             $localCode = $profile->daily_budget_currency;
             $clauses[] = ($localCode !== null && $profile->daily_budget_local > 0)
-                ? (PlaceCatalog::CURRENCY_SYMBOLS[$localCode] ?? $localCode . ' ') . number_format($profile->daily_budget_local) . ' as your budget'
+                ? (PlaceCatalog::CURRENCY_SYMBOLS[$localCode] ?? '₱') . number_format($profile->daily_budget_local) . ' as your budget'
                 : '₱' . number_format($profile->daily_budget) . ' as your budget';
         }
         if (!empty($profile->interests)) {
@@ -156,7 +156,7 @@ trait BuildsProfile
         $this->profileDraft['arrival_offer_pending'] = false;
         $this->profileDraft['trip_offer_pending']    = true;
 
-        $this->pfSay("By the way — want me to save {$known} as your travel profile? "
+        $this->pfSay("By the way want me to save {$known} as your travel profile? "
             . "Then I won't have to ask next time. Say \"yes\", or just carry on.");
     }
 
@@ -183,7 +183,7 @@ trait BuildsProfile
         $this->profileDraft['home_city'] = $this->pfCanonicalCity($this->aiFrom) ?? '';
         if ($daily !== null) $this->profileDraft['daily_budget'] = $daily;
 
-        $this->pfSay("Great — I've taken those from your trip. Just a few more questions, and you can say \"cancel\" any time.");
+        $this->pfSay("Great I've taken those from your trip. Just a few more questions, and you can say \"cancel\" any time.");
         $this->pfAdvanceAndAsk();
     }
 
@@ -202,7 +202,7 @@ trait BuildsProfile
         $this->buildingProfile = false;
         $this->profileDraft    = $this->pfBlankDraft();
         $this->aiPrompt        = '';
-        $this->pfSay("No problem — I've left your profile as it is. Tell me about a trip whenever you're ready.");
+        $this->pfSay("No problem I've left your profile as it is. Tell me about a trip whenever you're ready.");
     }
 
     private function pfMissingSlotKey(): string
@@ -243,6 +243,10 @@ trait BuildsProfile
         return match ($slot) {
             'home_city' => "What city are you traveling from?",
 
+            // The column is named daily_budget for historical reasons, but every
+            // reader treats it as the whole-trip figure — it becomes aiBudgetMax
+            // directly and is checked against MINIMUM_TOTAL_BUDGET. The question
+            // says so plainly rather than leaving the traveller to guess.
             'daily_budget' => "How much do you usually budget for a trip?",
 
             'travel_style' => "Do you usually travel solo, or with a group?",
@@ -278,7 +282,7 @@ trait BuildsProfile
             $this->profileDraft['awaiting_slot'] = 'confirmation';
 
             if ($filled) {
-                $this->pfSay("I've filled in the rest based on what you told me — have a look and change anything that's off.");
+                $this->pfSay("I've filled in the rest based on what you told me have a look and change anything that's off.");
             }
 
             $this->pfSay($this->pfSummary());
@@ -618,16 +622,16 @@ trait BuildsProfile
 
         return match ($slot) {
             'home_city'    => $cities === ''
-                ? "That doesn't look like a city name — which city do you usually set off from?"
-                : "That doesn't look like a city I know — I can work with places like {$cities}. Which one is closest to you?",
+                ? "That doesn't look like a city name. Which city do you usually set off from?"
+                : "That doesn't look like a city I know. I can work with places like {$cities}. Which one is closest to you?",
             'daily_budget' => $this->pfBudgetBelowFloor
-                ? 'That looks too low to plan a real trip — could you give me a more realistic number (at least '
+                ? 'That looks too low to plan a real trip. Could you give me a more realistic number (at least '
                     . $this->pfFloorInHomeCurrency() . ')?'
-                : "I need a number for that — roughly how much?",
-            'travel_style' => "Just so I get it right — is that solo, or with a group?",
+                : "I need a number for that. Roughly how much?",
+            'travel_style' => "Just so I get it right, is that solo, or with a group?",
             'group_member_emails' => "I couldn't read an email address in there. Could you list them like name@example.com, separated by commas?",
             'interests'    => "I couldn't match that to any of the options. Try the numbers, or names like \"Beach\" or \"Food Trip\".",
-            default        => "Sorry, I didn't catch that — could you pick from the list above?",
+            default        => "Sorry, I didn't catch that. Could you pick from the list above?",
         };
     }
 
@@ -659,7 +663,7 @@ trait BuildsProfile
         $this->pfSay(empty($applied)
             ? "Saved! Your travel profile is all set. Tell me where you'd like to go and I'll plan around it."
             : "Saved! Your travel profile is all set. I'll use " . $this->joinNaturally($applied)
-                . " for this trip — just tell me where you'd like to go.");
+                . " for this trip. Just tell me where you'd like to go.");
     }
 
     private function automateProfileTurn(string $userText): void
@@ -689,7 +693,7 @@ trait BuildsProfile
                 return;
             }
 
-            $this->pfSay("No rush — say \"yes\" when you'd like me to save it, or tell me which part to change (for example, \"change my budget\").");
+            $this->pfSay("No rush say \"yes\" when you'd like me to save it, or tell me which part to change (for example, \"change my budget\").");
             return;
         }
 

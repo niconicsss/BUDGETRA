@@ -9,6 +9,14 @@
     here without being passed explicitly.
 --}}
 
+@php
+    $tripStatusColors = [
+        'active'   => '#F7931E',
+        'upcoming' => '#2554B0',
+        'past'     => '#16A34A',
+    ];
+@endphp
+
 @if ($momentsMode === 'overview')
 {{-- Destination overview map: trip-status pins (visual only, not clickable)
      plus separate, clickable memory markers for every posted Moment. Click
@@ -57,9 +65,9 @@
             ></div>
 
             <div class="moments-float-chip moments-float-legend">
-                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:#22C55E;display:inline-block;"></span> Ongoing</span>
-                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:#3B82F6;display:inline-block;"></span> Upcoming</span>
-                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:#6B7280;display:inline-block;"></span> Completed</span>
+                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:{{ $tripStatusColors['active'] }};display:inline-block;"></span> Ongoing</span>
+                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:{{ $tripStatusColors['upcoming'] }};display:inline-block;"></span> Upcoming</span>
+                <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1A1A2E;font-weight:600;"><span style="width:8px;height:8px;border-radius:50%;background:{{ $tripStatusColors['past'] }};display:inline-block;"></span> Completed</span>
                 {{-- Moments use their own red photo pin, not one of the
                      coloured trip dots, so the legend shows a round pin head
                      rather than a dot — the two layers must not read alike. --}}
@@ -466,13 +474,13 @@
         return L.divIcon({
             className: 'moment-pin moment-pin-destination',
             html:
-                '<svg viewBox="0 0 36 48" width="30" height="40" xmlns="http://www.w3.org/2000/svg">'
-                + '<path d="M18 47V6" stroke="#66676B" stroke-width="2.4" stroke-linecap="round"/>'
-                + '<path d="M18 5h13.5l-3.4 6.2 3.4 6.2H18z" fill="var(--primary, #934B19)"/>'
-                + '<circle cx="18" cy="5" r="3.4" fill="var(--primary, #934B19)"/>'
+                '<svg viewBox="230 214 562 618" width="36" height="40" xmlns="http://www.w3.org/2000/svg">'
+                + '<path d="M511.01 500.88c-58.42 0-105.94-47.52-105.94-105.94S452.59 289 511.01 289s105.94 47.52 105.94 105.94-47.52 105.94-105.94 105.94z m0-161.88c-30.85 0-55.94 25.09-55.94 55.94s25.09 55.94 55.94 55.94 55.94-25.09 55.94-55.94S541.86 339 511.01 339z" fill="#63D712"/>'
+                + '<path d="M510.92 718.32L344.94 552.34c-41.93-41.93-65.02-97.68-65.02-156.98s23.09-115.05 65.02-156.98l9-9c41.93-41.93 97.68-65.02 156.98-65.02s115.05 23.09 156.98 65.02l9 9c41.93 41.93 65.02 97.68 65.02 156.98s-23.09 115.05-65.02 156.98l-17.68-17.68 17.68 17.68-165.98 165.98z m0-503.96c-45.94 0-89.14 17.89-121.62 50.38l-9 9c-32.49 32.49-50.38 75.68-50.38 121.62s17.89 89.14 50.38 121.62L510.92 647.6l130.62-130.62c32.49-32.49 50.38-75.68 50.38-121.62s-17.89-89.14-50.38-121.62l-9-9c-32.49-32.49-75.68-50.38-121.62-50.38z" fill="#63D712"/>'
+                + '<path d="M730.61 641.23h-70.84L510.92 790.08 362.07 641.23h-70.84L230.2 831h561.43l-61.02-189.77z" fill="#63D712"/>'
                 + '</svg>',
-            iconSize:    [30, 40],
-            iconAnchor:  [15, 40],
+            iconSize:    [36, 40],
+            iconAnchor:  [18, 40],
             popupAnchor: [0, -38],
         });
     };
@@ -656,17 +664,43 @@
         L.control.zoom({ position: 'topright' }).addTo(map);
         window.__momentsOverviewMapInstance = map;
 
-        var STATUS_COLORS = { active: '#22C55E', upcoming: '#3B82F6', past: '#6B7280' };
         var STATUS_LABELS = { active: 'Ongoing', upcoming: 'Upcoming', past: 'Completed' };
+
+        var BADGE_COLORS = @json($tripStatusColors);
+
+        function buildBadgeIcon(discColor) {
+            return L.divIcon({
+                className: '',
+                html:
+                    '<svg viewBox="83 83 858 858" width="28" height="28" xmlns="http://www.w3.org/2000/svg"'
+                    + ' style="display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45));">'
+                    + '<path d="M512 512m-429 0a429 429 0 1 0 858 0 429 429 0 1 0-858 0Z" fill="' + discColor + '"/>'
+                    + '<path d="M696.53 270.41a262.82 262.82 0 0 0-184.44-75.1c-144 0-260.91 114.84-260.91 256.65 0 176.35 199.67 358.69 199.67 358.69 38.3 35.58 86.3 32.7 120.72-0.16 0 0 201.43-172.58 201.43-358.53a254.26 254.26 0 0 0-76.47-181.55zM512 552.47a114.24 114.24 0 1 1 114.24-114.24A114.24 114.24 0 0 1 512 552.47z" fill="#FFFFFF"/>'
+                    + '</svg>',
+                iconSize:   [28, 28],
+                iconAnchor: [14, 14],
+            });
+        }
 
         // Pure visual indicator — hover tooltip only, no click, no popup.
         function buildTripMarkerIcon(pin) {
-            var color = STATUS_COLORS[pin.status] || '#6B7280';
+            var color = '#6B7280';
+
+            if (BADGE_COLORS[pin.status]) {
+                return buildBadgeIcon(BADGE_COLORS[pin.status]);
+            }
+
             return L.divIcon({
                 className: '',
-                html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:' + color + ';transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);"></div>',
-                iconSize: [22, 22],
-                iconAnchor: [11, 22],
+                html:
+                    '<svg viewBox="230 214 562 618" width="26" height="29" xmlns="http://www.w3.org/2000/svg"'
+                    + ' style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));">'
+                    + '<path d="M511.01 500.88c-58.42 0-105.94-47.52-105.94-105.94S452.59 289 511.01 289s105.94 47.52 105.94 105.94-47.52 105.94-105.94 105.94z m0-161.88c-30.85 0-55.94 25.09-55.94 55.94s25.09 55.94 55.94 55.94 55.94-25.09 55.94-55.94S541.86 339 511.01 339z" fill="' + color + '"/>'
+                    + '<path d="M510.92 718.32L344.94 552.34c-41.93-41.93-65.02-97.68-65.02-156.98s23.09-115.05 65.02-156.98l9-9c41.93-41.93 97.68-65.02 156.98-65.02s115.05 23.09 156.98 65.02l9 9c41.93 41.93 65.02 97.68 65.02 156.98s-23.09 115.05-65.02 156.98l-17.68-17.68 17.68 17.68-165.98 165.98z m0-503.96c-45.94 0-89.14 17.89-121.62 50.38l-9 9c-32.49 32.49-50.38 75.68-50.38 121.62s17.89 89.14 50.38 121.62L510.92 647.6l130.62-130.62c32.49-32.49 50.38-75.68 50.38-121.62s-17.89-89.14-50.38-121.62l-9-9c-32.49-32.49-75.68-50.38-121.62-50.38z" fill="' + color + '"/>'
+                    + '<path d="M730.61 641.23h-70.84L510.92 790.08 362.07 641.23h-70.84L230.2 831h561.43l-61.02-189.77z" fill="' + color + '"/>'
+                    + '</svg>',
+                iconSize: [26, 29],
+                iconAnchor: [13, 29],
             });
         }
 

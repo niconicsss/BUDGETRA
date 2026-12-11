@@ -304,7 +304,7 @@ class Llm extends Component
 
             if (preg_match('/^(?:no|nope|nah|not now|later|skip)\b/i', trim($userText))) {
                 $this->aiPrompt = '';
-                $this->pfSay("No problem — tell me about the trip you'd like to plan.");
+                $this->pfSay("No problem, tell me about the trip you'd like to plan.");
                 return;
             }
 
@@ -333,7 +333,7 @@ class Llm extends Component
                 || preg_match('/\bnot interested\b|\bdon\'?t want\b|\bno thanks\b|\bnot (?:that|this) one\b/i', $trimmedReply)) {
                 $this->aiPrompt   = '';
                 $this->messages[] = ['role' => 'assistant', 'text' =>
-                    "No worries! Tell me about the trip you'd like to plan where would you like to go, and when?"];
+                    "No worries! Tell me about the trip you'd like to plan. Where would you like to go, and when?"];
                 $this->dispatch('message-added');
                 return;
             }
@@ -384,7 +384,7 @@ class Llm extends Component
                 $this->aiDestinationChoices = [];
                 $this->aiPrompt = '';
                 $this->messages[] = ['role' => 'assistant', 'text' =>
-                    "Sorry, I couldn't come up with more alternatives just now — could you pick from the list above, or name a destination yourself?"];
+                    "Sorry, I couldn't come up with more alternatives just now. Could you pick from the list above, or name a destination yourself?"];
                 $this->dispatch('message-added');
                 return;
             }
@@ -443,7 +443,7 @@ class Llm extends Component
                 $this->missCount    = 0;
                 $this->aiPrompt     = '';
                 $this->messages[]   = ['role' => 'assistant', 'text' =>
-                    "Sorry, I couldn't come up with alternatives just now — could you try again, or name a destination yourself?"];
+                    "Sorry, I couldn't come up with alternatives just now. Could you try again, or name a destination yourself?"];
                 $this->dispatch('message-added');
                 return;
             }
@@ -671,7 +671,7 @@ class Llm extends Component
             $this->awaitingSlot = 'destination';
             $this->aiPrompt     = '';
             $this->messages[]   = ['role' => 'assistant', 'text' =>
-                "Sorry, I couldn't come up with alternatives just now — could you try again, or name a destination yourself?"];
+                "Sorry, I couldn't come up with alternatives just now. Could you try again, or name a destination yourself?"];
             $this->dispatch('message-added');
             return;
         }
@@ -709,7 +709,7 @@ class Llm extends Component
                 $this->awaitingSlot = 'destination';
                 $this->aiPrompt     = '';
                 $this->messages[]   = ['role' => 'assistant', 'text' =>
-                    "Sorry, I couldn't come up with a recommendation just now — could you try again, or name a destination yourself?"];
+                    "Sorry, I couldn't come up with a recommendation just now. Could you try again, or name a destination yourself?"];
                 $this->dispatch('message-added');
                 return;
             }
@@ -722,10 +722,10 @@ class Llm extends Component
             $dayLabel = $this->aiDays > 0 ? "{$days}-day" : "typical {$days}-day";
 
             if ($perDay >= $floor) {
-                $reply = "Yes, " . $this->displayAmount($this->aiBudgetMax) . " should be enough for a {$dayLabel} trip to {$this->aiTo} — that's about " . $this->displayAmount($perDay) . "/day, which is a reasonable budget for flights, stay, food, and activities. Want me to put together a package?";
+                $reply = "Yes, " . $this->displayAmount($this->aiBudgetMax) . " should be enough for a {$dayLabel} trip to {$this->aiTo}. That's about " . $this->displayAmount($perDay) . "/day, which is a reasonable budget for flights, stay, food, and activities. Want me to put together a package?";
             } else {
                 $suggested = $floor * $days;
-                $reply = "That might be tight — " . $this->displayAmount($this->aiBudgetMax) . " works out to about " . $this->displayAmount($perDay) . "/day for a {$dayLabel} trip to {$this->aiTo}. Most trips need at least " . $this->displayAmount($floor) . "/day (around " . $this->displayAmount($suggested) . " total) to comfortably cover flights, stay, food, and activities. Want me to plan around that instead, or try to make " . $this->displayAmount($this->aiBudgetMax) . " work?";
+                $reply = "That might be tight. " . $this->displayAmount($this->aiBudgetMax) . " works out to about " . $this->displayAmount($perDay) . "/day for a {$dayLabel} trip to {$this->aiTo}. Most trips need at least " . $this->displayAmount($floor) . "/day (around " . $this->displayAmount($suggested) . " total) to comfortably cover flights, stay, food, and activities. Want me to plan around that instead, or try to make " . $this->displayAmount($this->aiBudgetMax) . " work?";
             }
 
             $this->aiPrompt = '';
@@ -797,7 +797,7 @@ class Llm extends Component
             }
 
             if ($isTangentQuestion) {
-                $reply = "Good question — I can't look that up here, but let's finish your trip details first. " . $reply;
+                $reply = "Good question. I can't look that up here, but let's finish your trip details first. " . $reply;
             }
 
             $this->messages[] = ['role' => 'assistant', 'text' => $reply];
@@ -811,7 +811,7 @@ class Llm extends Component
             $this->awaitingSlot = 'destination';
             $this->missCount    = 0;
             $this->messages[] = ['role' => 'assistant', 'text' =>
-                "Looks like your origin and destination are both {$conflictCity} — could you tell me a different destination to travel to?"];
+                "Looks like your origin and destination are both {$conflictCity}. Could you tell me a different destination to travel to?"];
             $this->dispatch('message-added');
             return;
         }
@@ -1227,7 +1227,7 @@ PROMPT;
             if ($currency !== null) {
                 $rate = $this->currencyRate($currencyCode);
                 if ($rate === null) {
-                    $this->currencyNotice = "I couldn't fetch the live exchange rate just now — please try entering your budget again in a moment.";
+                    $this->currencyNotice = "I couldn't fetch the live exchange rate just now. Please try entering your budget again in a moment.";
                 } else {
                     $this->aiBudgetMin   = min(self::MAX_BUDGET, (int) round($min * $rate));
                     $this->aiBudgetMax   = min(self::MAX_BUDGET, (int) round($max * $rate));
@@ -1308,16 +1308,16 @@ PROMPT;
         return match ($slot) {
             'destination' => $this->aiTo !== ''
                 ? "Your destination so far is {$this->aiTo}."
-                : "You haven't told me your destination yet where would you like to go?",
+                : "You haven't told me your destination yet. Where would you like to go?",
             'origin' => $this->aiFrom !== ''
                 ? "Your origin so far is {$this->aiFrom}."
-                : "You haven't told me your origin yet where will you be traveling from?",
+                : "You haven't told me your origin yet. Where will you be traveling from?",
             'budget' => ($this->aiBudgetMin > 0 || $this->aiBudgetMax > 0)
                 ? "Your budget so far is {$this->formattedBudget()}."
-                : "You haven't told me your budget yet how much would you like to spend?",
+                : "You haven't told me your budget yet. How much would you like to spend?",
             'travelers' => $this->aiTravelers > 0
                 ? "You've told me {$this->aiTravelers} " . \Illuminate\Support\Str::plural('traveler', $this->aiTravelers) . " so far."
-                : "You haven't told me how many travelers yet how many are going?",
+                : "You haven't told me how many travelers yet. How many are going?",
             default => null,
         };
     }
@@ -1410,8 +1410,8 @@ PROMPT;
 
         A traveler was asked for their travel dates and answered: "{$text}"
 
-        The answer may spell numbers out in words — "Aug Three twenty twenty six"
-        means August 3, 2026 — or describe a time frame rather than name a date.
+        The answer may spell numbers out in words "Aug Three twenty twenty six"
+        means August 3, 2026 or describe a time frame rather than name a date.
         Work out the real calendar dates it refers to.
 
         Rules:
@@ -1505,7 +1505,7 @@ PROMPT;
 
             $this->aiPrompt   = '';
             $this->messages[] = ['role' => 'assistant', 'text' =>
-                "Sorry, I couldn't come up with alternatives just now — could you try again, or name a destination yourself?"];
+                "Sorry, I couldn't come up with alternatives just now. Could you try again, or name a destination yourself?"];
             $this->dispatch('message-added');
             return true;
         }
@@ -1524,7 +1524,7 @@ PROMPT;
 
             $this->aiPrompt   = '';
             $this->messages[] = ['role' => 'assistant', 'text' =>
-                "Sorry, I couldn't come up with a recommendation just now — could you try again, or name a destination yourself?"];
+                "Sorry, I couldn't come up with a recommendation just now. Could you try again, or name a destination yourself?"];
             $this->dispatch('message-added');
             return true;
         }
@@ -1600,12 +1600,12 @@ PROMPT;
         }
 
         return match ($slot) {
-            'destination' => "Let's try just the place name by itself — for example: " . $this->exampleDestination(),
-            'origin'      => "Just the city name works — for example: Manila",
-            'travelers'   => "Just a plain number works — for example: 2",
-            'budget'      => "Just a plain number works — for example: 20000",
-            'dates'       => "Just the dates works — for example: August 3 to 10, 2026",
-            'duration'    => "Just a plain number works — for example: 5",
+            'destination' => "Just the place name. For example: " . $this->exampleDestination(),
+            'origin'      => "Just the city name. For example: Manila",
+            'travelers'   => "Just the number of people. For example: 2",
+            'budget'      => "Just the amount. For example: 20000",
+            'dates'       => "Just the dates. For example: August 3 to 10, 2026",
+            'duration'    => "Just the number of days. For example: 5",
             default       => '',
         };
     }
@@ -2409,7 +2409,7 @@ PROMPT;
         } elseif ($this->aiBudgetMin === 0 && $this->aiBudgetMax === 0
             && ($conversion = $this->detectAndConvertCurrency($withoutDate)) !== null) {
             if ($conversion === false) {
-                $this->currencyRateUnavailableNotice = "I couldn't fetch the live exchange rate just now — please try entering your budget again in a moment.";
+                $this->currencyRateUnavailableNotice = "I couldn't fetch the live exchange rate just now. Please try entering your budget again in a moment.";
             } else {
                 $this->aiBudgetMin = $this->aiBudgetMax = min(self::MAX_BUDGET, $conversion['pesoAmount']);
                 $this->currencyNoticeLabel      = $conversion['displayLabel'];
@@ -2485,7 +2485,7 @@ PROMPT;
         }
 
         if ($ambiguousTo || $ambiguousFrom) {
-            $this->ambiguityNotice = "Looks like you named more than one option there — could you tell me just the one you'd like to go with?";
+            $this->ambiguityNotice = "Looks like you named more than one option there. Could you tell me just the one you'd like to go with?";
         }
 
         $anyCase = '(?!' . $notTrigger . '\b)[A-Za-z]+(?:\s+(?!' . $notTrigger . '\b)[A-Za-z]+){0,2}';
