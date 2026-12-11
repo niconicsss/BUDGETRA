@@ -78,13 +78,6 @@ class DashboardController extends Controller
             ->values();
         $popularAttractionsMax = $popularAttractions->max('reviews_count') ?: 1;
 
-        $recentlyCurated = Destination::query()
-            ->where(fn ($query) => $query->whereNotNull('description')->orWhereNotNull('image'))
-            ->whereBetween('updated_at', [$from, $to])
-            ->latest('updated_at')
-            ->limit(4)
-            ->get();
-
         // A brand-new install has nothing to chart; the view swaps in guidance
         // instead of a page of empty panels.
         $isFreshInstall = ! Trip::exists() && Destination::count() === 0;
@@ -92,7 +85,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', compact(
             'active', 'stats', 'budget', 'tripStatus', 'topDestinations', 'topDestinationsMax',
             'tripsByType', 'trendBuckets', 'recentTrips', 'popularAttractions',
-            'popularAttractionsMax', 'recentlyCurated', 'from', 'to',
+            'popularAttractionsMax','from', 'to',
             'rangeKey', 'rangeLabel', 'previousLabel', 'customStart', 'customEnd', 'isFreshInstall'
         ));
     }

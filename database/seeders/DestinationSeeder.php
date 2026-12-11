@@ -29,11 +29,20 @@ class DestinationSeeder extends Seeder
             ['destination' => 'Phuket',                  'cost_level' => 'Moderate',      'multiplier' => 1.000, 'category' => 'International'],
         ];
 
+        // Average hotel / food / transport / activity prices and the reasons
+        // behind each cost level — shared with the backfill migration.
+        $details = require database_path('data/travel_cost_details.php');
+
         foreach ($destinations as $d) {
-            DestinationCost::firstOrCreate(
+            $cost = DestinationCost::firstOrCreate(
                 ['destination' => $d['destination']],
-                $d
+                $d + ($details[$d['destination']] ?? [])
             );
+
+            // Rows seeded before the breakdown existed get it filled in once.
+            if ($cost->hotel_avg_per_night === null && isset($details[$d['destination']])) {
+                $cost->update($details[$d['destination']]);
+            }
         }
     }
 }

@@ -43,12 +43,36 @@ class AdminDestinationTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->post('/admin/travel-costs', [
-            'destination' => 'Siargao',
-            'cost_level'  => 'Moderate',
-            'multiplier'  => 1.1,
+            'destination'         => 'Siargao',
+            'cost_level'          => 'Pricey',
+            'hotel_avg_per_night' => 2500,
+            'food_avg_per_day'    => 1000,
+            'price_reasons'       => "Surf town demand\nMotorbike rental needed",
         ])->assertRedirect(route('admin.travel-costs.index'));
 
-        $this->assertDatabaseHas('destination_costs', ['destination' => 'Siargao']);
+        // The multiplier is no longer an admin input — it follows the cost level.
+        $this->assertDatabaseHas('destination_costs', [
+            'destination'         => 'Siargao',
+            'multiplier'          => 1.2,
+            'hotel_avg_per_night' => 2500,
+            'food_avg_per_day'    => 1000,
+        ]);
+    }
+
+    public function test_travel_costs_page_shows_price_breakdown_not_multiplier(): void
+    {
+        $admin = $this->admin();
+        DestinationCost::create([
+            'destination' => 'Tokyo', 'cost_level' => 'Very Expensive', 'multiplier' => 1.5,
+            'hotel_avg_per_night' => 6500, 'food_avg_per_day' => 2500,
+            'price_reasons' => 'High cost of living',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/travel-costs')
+            ->assertOk()
+            ->assertSee('₱6,500')
+            ->assertSee('High cost of living')
+            ->assertDontSee('Multiplier');
     }
 
     public function test_admin_can_delete_travel_cost(): void

@@ -117,22 +117,13 @@
     </div>
 </div>
 
-<div class="admin-dash-grid-2">
+<div>
     <div class="admin-panel">
         <div class="admin-panel-head"><h3>Popular attractions</h3><a href="{{ route('admin.attractions.index') }}">Manage</a></div>
         @forelse ($popularAttractions as $attr)
         <div class="admin-rank-row"><div class="admin-rank-body" style="width:100%;"><div class="admin-rank-top"><span class="admin-rank-name">{{ $attr->name }}</span><span class="admin-rank-value">{{ $attr->reviews_count }} {{ Str::plural('review', $attr->reviews_count) }}</span></div><div class="admin-rank-bar"><div class="admin-rank-bar-fill" style="width:{{ round($attr->reviews_count / $popularAttractionsMax * 100) }}%;"></div></div></div></div>
         @empty
         <div class="admin-panel-empty">No active reviews were added during this period.</div>
-        @endforelse
-    </div>
-
-    <div class="admin-panel">
-        <div class="admin-panel-head"><h3>Recently updated destinations</h3><a href="{{ route('admin.destinations.index') }}">Manage</a></div>
-        @forelse ($recentlyCurated as $dest)
-        <div class="admin-curated-row"><div class="admin-curated-thumb" style="{{ $dest->image ? 'background-image:url(' . asset('storage/' . $dest->image) . ')' : '' }}">@unless ($dest->image)<i class="fa-solid fa-compass"></i>@endunless</div><div><div class="admin-curated-name">{{ $dest->name }}</div><div class="admin-curated-country">{{ $dest->country ?? 'No country set' }}</div></div></div>
-        @empty
-        <div class="admin-panel-empty">No destinations were updated during this period.</div>
         @endforelse
     </div>
 </div>

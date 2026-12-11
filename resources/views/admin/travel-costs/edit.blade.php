@@ -19,8 +19,24 @@
             </select>
         </div>
         <div class="admin-form-group">
-            <label>Multiplier *</label>
-            <input type="number" step="0.001" name="multiplier" value="{{ old('multiplier', $destination->multiplier) }}" class="admin-input" required>
+            <label>Avg Hotel / night (₱)</label>
+            <input type="number" min="0" step="1" name="hotel_avg_per_night" value="{{ old('hotel_avg_per_night', $destination->hotel_avg_per_night) }}" class="admin-input">
+        </div>
+        <div class="admin-form-group">
+            <label>Avg Food &amp; dining / day (₱)</label>
+            <input type="number" min="0" step="1" name="food_avg_per_day" value="{{ old('food_avg_per_day', $destination->food_avg_per_day) }}" class="admin-input">
+        </div>
+        <div class="admin-form-group">
+            <label>Avg Local transport / day (₱)</label>
+            <input type="number" min="0" step="1" name="transport_avg_per_day" value="{{ old('transport_avg_per_day', $destination->transport_avg_per_day) }}" class="admin-input">
+        </div>
+        <div class="admin-form-group">
+            <label>Avg Tours &amp; fees / day (₱)</label>
+            <input type="number" min="0" step="1" name="activities_avg_per_day" value="{{ old('activities_avg_per_day', $destination->activities_avg_per_day) }}" class="admin-input">
+        </div>
+        <div class="admin-form-group">
+            <label>Why this cost level? (one reason per line)</label>
+            <textarea name="price_reasons" class="admin-input" rows="4">{{ old('price_reasons', $destination->price_reasons) }}</textarea>
         </div>
         <div class="admin-form-group">
             <label>Category</label>
