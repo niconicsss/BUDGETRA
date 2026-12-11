@@ -143,16 +143,12 @@ if (! function_exists('trip_apply_display_currency')) {
      * answer off the model as display_currency_code / display_currency_symbol
      * / display_rate.
      *
-     * Once a trip is Upcoming or Ongoing, its money is more useful in the
-     * destination's own currency than in pesos — but only when a live rate is
-     * actually reachable. A failed lookup falls back to the usual peso display
-     * rather than blocking the page or showing an error on a passive card.
-     * Draft and Past trips stay in pesos.
-     *
-     * Deliberately NOT currency_code()/currency_symbol(): that is a separate,
-     * unsynced account Settings field that defaulted to USD for every account
-     * regardless of the traveler's real currency, and was mislabeling genuine
-     * peso figures as "USD 141,106".
+     * The trip's own display_currency wins: the planner saves the destination
+     * currency there when the traveler converted to it, and their home
+     * currency otherwise. Older trips saved before that column existed fall
+     * back to the home currency from the country picked at registration.
+     * Amounts are stored in pesos, so anything else needs a live rate; a
+     * failed lookup falls back to pesos rather than blocking the page.
      *
      * Lives here rather than in SavedTrips because the dashboard's trip stubs
      * show the same figures and have to agree with the Saved Trips cards.
@@ -165,19 +161,21 @@ if (! function_exists('trip_apply_display_currency')) {
         $trip->setAttribute('display_currency_symbol', null);
         $trip->setAttribute('display_rate', null);
 
-        if (! in_array($trip->status, ['active', 'upcoming'], true) || ! $trip->destination_currency) {
+        $code = $trip->display_currency ?: home_currency();
+
+        if (! $code || $code === 'PHP') {
             return;
         }
 
-        $rate = (new \App\Services\CurrencyConverterService())->rateToPhp($trip->destination_currency);
+        $rate = (new \App\Services\CurrencyConverterService())->rateToPhp($code);
 
         if ($rate === null) {
             return;
         }
 
-        $trip->setAttribute('display_currency_code', $trip->destination_currency);
+        $trip->setAttribute('display_currency_code', $code);
         $trip->setAttribute('display_currency_symbol',
-            \App\Support\PlaceCatalog::CURRENCY_SYMBOLS[$trip->destination_currency] ?? $trip->destination_currency);
+            \App\Support\PlaceCatalog::CURRENCY_SYMBOLS[$code] ?? $code);
         $trip->setAttribute('display_rate', $rate);
     }
 }
@@ -190,7 +188,11 @@ if (! function_exists('trip_amount')) {
     function trip_amount($trip, float $pesoAmount, int $decimals = 0): string
     {
         if ($trip->display_rate) {
-            return $trip->display_currency_code . ' ' . number_format($pesoAmount / $trip->display_rate, $decimals);
+            // Symbol, not code ("NT$52,701", not "TWD 52,701"); a currency
+            // without a known symbol still falls back to its code.
+            $code = $trip->display_currency_code;
+            $sym  = \App\Support\PlaceCatalog::CURRENCY_SYMBOLS[$code] ?? $code . ' ';
+            return $sym . number_format($pesoAmount / $trip->display_rate, $decimals);
         }
 
         return '₱' . number_format($pesoAmount, $decimals);

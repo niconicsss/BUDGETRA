@@ -103,7 +103,7 @@
             </div>
             <span style="font-size:14px;font-weight:700;">{{ $sgGroup['label'] }}</span>
             <span x-text="countFor('{{ $sgGroup['key'] }}')"
-                  :style="'font-size:11px;font-weight:800;border-radius:99px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1;' + (countFor('{{ $sgGroup['key'] }}') > 0 ? 'color:#fff;background:var(--primary);' : 'color:var(--muted);background:var(--bg);')"></span>
+                  :style="'font-size:11px;font-weight:800;border-radius:99px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1;' + (countFor('{{ $sgGroup['key'] }}') > 0 ? 'color:var(--primary);background:var(--primary-light);' : 'color:var(--muted);background:var(--bg-white);box-shadow:inset 0 0 0 1px var(--border);')"></span>
         </button>
         @endforeach
 

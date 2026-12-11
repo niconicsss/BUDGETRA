@@ -2,6 +2,18 @@
 @section('title', 'Notifications')
 @push('styles')
 <style>
+    /* Mark all as read: a soft primary pill instead of the grey outline, so it
+       takes each theme's colours. With nothing unread it fades back to the
+       page surface rather than a washed-out grey box. */
+    .alerts-readall {
+        background: var(--primary-light); color: var(--primary);
+        border: 1.5px solid transparent; border-radius: 99px; font-weight: 700;
+    }
+    .alerts-readall:hover:not(:disabled) { background: var(--primary); color: #fff; }
+    .alerts-readall:disabled {
+        background: var(--bg); color: var(--muted); border-color: var(--border);
+        opacity: 1; cursor: default;
+    }
     /* While the list fits, the card is content-height and there is no free
        space here to grow into, so this sits at its natural size and shows no
        scrollbar. Once the card is shrunk to the viewport, flex:1 hands this
@@ -107,7 +119,7 @@
             @endif
             <form method="POST" action="{{ route('notifications.read-all') }}">
                 @csrf @method('PATCH')
-                <button class="btn btn-outline btn-sm" type="submit" {{ $unreadCount === 0 ? 'disabled' : '' }}>
+                <button class="btn btn-sm alerts-readall" type="submit" {{ $unreadCount === 0 ? 'disabled' : '' }}>
                     <i class="fa-solid fa-check-double"></i> Mark all as read
                 </button>
             </form>
@@ -122,8 +134,8 @@
     <div class="notif-scroll">
     @if ($unreadCount === 0)
     <div x-show="tab === 'unread'" style="box-sizing:border-box;text-align:center;padding:56px 20px;">
-        <div style="width:48px;height:48px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
-            <i class="fa-solid fa-bell-slash" style="font-size:18px;color:var(--muted);"></i>
+        <div style="width:56px;height:56px;border-radius:16px;background:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+            <i class="fa-solid fa-bell-slash" style="font-size:22px;color:#fff;"></i>
         </div>
         <p style="margin:0;font-size:13.5px;font-weight:600;color:var(--dark);">No unread notifications</p>
         <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">You're all caught up!</p>

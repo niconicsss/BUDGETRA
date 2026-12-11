@@ -184,6 +184,27 @@ class ProfileBuilder extends Component
         $this->step++;
     }
 
+    /**
+     * The stepper dots. Back to any earlier step freely; forward only as far
+     * as the answers allow — the first step still missing something is where
+     * it stops, with the same "missing" highlight Next Step shows.
+     */
+    public function goToStep(int $target): void
+    {
+        $target = max(1, min(7, $target));
+
+        for ($s = $this->step; $s < $target; $s++) {
+            if ($missing = $this->missingForStep($s)) {
+                $this->step = $s;
+                $this->dispatch('profile-missing', fields: $missing);
+                return;
+            }
+        }
+
+        $this->resetErrorBag();
+        $this->step = $target;
+    }
+
     public function prevStep(): void
     {
         if ($this->step > 1) $this->step--;

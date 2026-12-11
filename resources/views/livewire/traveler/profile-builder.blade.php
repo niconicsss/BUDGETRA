@@ -1,4 +1,5 @@
 @push('styles')
+<style>.pb-step-dot:hover{transform:scale(1.08);border-color:var(--primary)!important;}.pb-step-dot:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 @endpush
 
@@ -12,7 +13,14 @@
 <div style="display:flex;align-items:center;width:100%;max-width:560px;margin:8px 0 36px;padding:0 24px;box-sizing:border-box;">
     @for ($i = 1; $i <= $pbSteps; $i++)
         @php $state = $step > $i ? 'done' : ($step === $i ? 'current' : 'upcoming'); @endphp
-        <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+        {{-- Each dot jumps to its step. Going back is free; going forward
+             stops at the first step still missing an answer (goToStep). On
+             step 4 the interests live in an Alpine store, so they are synced
+             first, same as the Next Step button does. --}}
+        <button type="button" class="pb-step-dot" title="Step {{ $i }}"
+                @if($state === 'current') aria-current="step" @endif
+                x-data x-on:click="@if($step === 4)$wire.syncInterests([...$store.pbInterests.selected], [...$store.pbInterests.subs]); @endif$wire.goToStep({{ $i }})"
+                style="width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-family:inherit;padding:0;cursor:pointer;
                     background:{{ $state === 'upcoming' ? 'var(--bg-white)' : 'var(--primary)' }};
                     color:{{ $state === 'upcoming' ? 'var(--muted)' : '#fff' }};
                     border:2px solid {{ $state === 'upcoming' ? 'var(--border)' : 'var(--primary)' }};
@@ -22,7 +30,7 @@
             @else
                 {{ $i }}
             @endif
-        </div>
+        </button>
         @if($i < $pbSteps)
         <div style="flex:1;height:3px;background:{{ $step > $i ? 'var(--primary)' : 'var(--border)' }};transition:background .3s ease;"></div>
         @endif

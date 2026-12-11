@@ -69,19 +69,6 @@
             @elseif ($capturaVideoPath === '')
             {{-- No layout is involved: a slideshow uses every picked picture,
                  in the order they appear below. --}}
-            <div class="captura-seconds">
-                <span class="captura-seconds-label">Each photo</span>
-                @foreach (\App\Services\CapturaVideoService::ALLOWED_SECONDS as $option)
-                <button type="button"
-                        class="moments-viewbtn{{ $capturaSeconds === $option ? ' is-active' : '' }}"
-                        wire:click="$set('capturaSeconds', {{ $option }})">{{ $option }}s</button>
-                @endforeach
-                {{-- The arithmetic stated, because otherwise the only way to
-                     learn the length is to generate it and look. --}}
-                <span class="captura-header-hint">
-                    {{ count($capturaPhotos) }} × {{ $capturaSeconds }}s = {{ $this->capturaVideoLength }} seconds
-                </span>
-            </div>
 
             <button type="button" class="captura-download is-secondary"
                     wire:click="createCapturaVideo"

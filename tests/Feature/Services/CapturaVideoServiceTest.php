@@ -79,8 +79,8 @@ class CapturaVideoServiceTest extends TestCase
             $this->assertSame('h264', $probe['codec_name'] ?? null);
             $this->assertSame('1080', $probe['width'] ?? null);
             $this->assertSame('1080', $probe['height'] ?? null);
-            // Three pictures at two seconds each.
-            $this->assertEqualsWithDelta(6.0, (float) ($probe['duration'] ?? 0), 0.3);
+            // Three pictures at three seconds each.
+            $this->assertEqualsWithDelta(9.0, (float) ($probe['duration'] ?? 0), 0.3);
         } finally {
             @unlink($file);
         }
@@ -151,7 +151,7 @@ class CapturaVideoServiceTest extends TestCase
         file_put_contents($file, $bytes);
 
         try {
-            $this->assertEqualsWithDelta(4.0, (float) ($this->probe($file)['duration'] ?? 0), 0.3);
+            $this->assertEqualsWithDelta(6.0, (float) ($this->probe($file)['duration'] ?? 0), 0.3);
         } finally {
             @unlink($file);
         }

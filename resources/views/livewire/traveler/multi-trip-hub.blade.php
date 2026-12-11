@@ -56,7 +56,15 @@
             matches(hay) { return this.needle === '' || hay.includes(this.needle); },
             countFor(key) { return this.index[key].filter(h => this.matches(h)).length; },
             index: @js($mthIndex),
-         }" style="display:flex;flex-direction:column;">
+            {{-- x-data runs once, so after a Livewire re-render (e.g. a
+                 deleted trip) index would keep the old list and the tab
+                 badges the old counts. The fresh list rides on data-index,
+                 which morph does update; copy it back whenever it changes. --}}
+            init() {
+                new MutationObserver(() => { this.index = JSON.parse(this.$el.dataset.index); })
+                    .observe(this.$el, { attributes: true, attributeFilter: ['data-index'] });
+            },
+         }" data-index="{{ json_encode($mthIndex) }}" style="display:flex;flex-direction:column;">
         {{-- Browser-tab-style switcher --}}
         <div style="display:flex;align-items:flex-end;gap:4px;flex-shrink:0;flex-wrap:wrap;">
             @foreach ($mthGroups as $mthGroup)
@@ -68,7 +76,7 @@
                 </div>
                 <span style="font-size:14px;font-weight:700;">{{ $mthGroup['label'] }}</span>
                 <span x-text="countFor('{{ $mthGroup['key'] }}')"
-                      :style="'font-size:11px;font-weight:800;border-radius:99px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1;' + (countFor('{{ $mthGroup['key'] }}') > 0 ? 'color:#fff;background:var(--primary);' : 'color:var(--muted);background:var(--bg);')"></span>
+                      :style="'font-size:11px;font-weight:800;border-radius:99px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1;' + (countFor('{{ $mthGroup['key'] }}') > 0 ? 'color:var(--primary);background:var(--primary-light);' : 'color:var(--muted);background:var(--bg-white);box-shadow:inset 0 0 0 1px var(--border);')"></span>
             </button>
             @endforeach
 
@@ -94,7 +102,10 @@
                  point the traveler at planning a trip they already have. --}}
             <div class="tab-empty">
                 <div style="width:56px;height:56px;border-radius:16px;background:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:18px;">
-                    <x-nav-icon :icon="$mthGroup['icon']" style="font-size:24px;color:#fff;" x-show="q.trim() === ''" />
+                    {{-- x-show sits on a wrapper: <x-nav-icon> doesn't pass extra
+                         attributes through, so on the icon itself it was dropped
+                         and both icons showed during a search. --}}
+                    <span x-show="q.trim() === ''" style="line-height:1;"><x-nav-icon :icon="$mthGroup['icon']" style="font-size:24px;color:#fff;" /></span>
                     <i class="fa-solid fa-magnifying-glass" x-show="q.trim() !== ''" x-cloak style="font-size:22px;color:#fff;"></i>
                 </div>
                 <h3 x-show="q.trim() === ''" style="font-weight:700;font-size:17px;margin:0 0 6px;color:var(--dark);">No {{ $mthGroup['label'] }} yet</h3>

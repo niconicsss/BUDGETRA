@@ -82,11 +82,12 @@ class SavedTripsTest extends TestCase
             'status'                => 'active',
             'budget_limit'          => 60000,
             'destination_currency'  => 'JPY',
+            'display_currency'      => 'JPY',  // converted in the planner
         ]);
 
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
-        $this->assertStringContainsString('JPY', $html);
+        $this->assertStringContainsString('¥', $html);
         $this->assertStringContainsString(number_format(round(60000 / 0.387)), $html);
     }
 
@@ -108,7 +109,7 @@ class SavedTripsTest extends TestCase
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
         $this->assertStringContainsString('60,000', $html);
-        $this->assertStringNotContainsString('JPY', $html);
+        $this->assertStringNotContainsString('¥', $html);
     }
 
     // An Upcoming trip with a destination_currency on file now converts too
@@ -124,11 +125,12 @@ class SavedTripsTest extends TestCase
             'status'                => 'upcoming',
             'budget_limit'          => 60000,
             'destination_currency'  => 'JPY',
+            'display_currency'      => 'JPY',  // converted in the planner
         ]);
 
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
-        $this->assertStringContainsString('JPY', $html);
+        $this->assertStringContainsString('¥', $html);
         $this->assertStringContainsString(number_format(round(60000 / 0.387)), $html);
     }
 
@@ -148,7 +150,7 @@ class SavedTripsTest extends TestCase
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
         $this->assertStringContainsString('60,000', $html);
-        $this->assertStringNotContainsString('JPY', $html);
+        $this->assertStringNotContainsString('¥', $html);
     }
 
     // An Ongoing trip with no destination_currency on file (e.g. a trip
@@ -181,7 +183,45 @@ class SavedTripsTest extends TestCase
 
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
-        $this->assertStringNotContainsString('JPY', $html);
+        $this->assertStringNotContainsString('¥', $html);
+    }
+
+    // Not converted in the planner: the card stays in the traveler's home
+    // currency (from the country picked at sign-up), not the destination's.
+    public function test_unconverted_trip_shows_the_home_currency(): void
+    {
+        $user = User::factory()->create(['country' => 'Canada']);
+        Http::fake([
+            'api.twelvedata.com/*' => Http::response(['symbol' => 'CAD/PHP', 'rate' => 40.0], 200),
+        ]);
+        Trip::factory()->create([
+            'user_id'              => $user->id,
+            'status'                => 'upcoming',
+            'budget_limit'          => 60000,
+            'destination_currency'  => 'JPY',
+        ]);
+
+        $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
+
+        $this->assertStringContainsString('C$1,500', $html);
+        $this->assertStringNotContainsString('¥', $html);
+    }
+
+    // Filipino traveler, not converted: plain pesos, no rate lookup needed.
+    public function test_unconverted_trip_for_a_filipino_shows_pesos(): void
+    {
+        $user = User::factory()->create(['country' => 'Philippines']);
+        Trip::factory()->create([
+            'user_id'              => $user->id,
+            'status'                => 'upcoming',
+            'budget_limit'          => 60000,
+            'destination_currency'  => 'TWD',
+        ]);
+
+        $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
+
+        $this->assertStringContainsString('₱60,000', $html);
+        $this->assertStringNotContainsString('NT$', $html);
     }
 
     public function test_past_trip_with_a_destination_currency_still_shows_pesos(): void
@@ -197,7 +237,7 @@ class SavedTripsTest extends TestCase
         $html = Livewire::actingAs($user)->test(SavedTrips::class)->html();
 
         $this->assertStringContainsString('60,000', $html);
-        $this->assertStringNotContainsString('JPY', $html);
+        $this->assertStringNotContainsString('¥', $html);
     }
 
     // ── A member (not the owner) of a group trip ─────────────────────────

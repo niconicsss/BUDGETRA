@@ -388,8 +388,8 @@ class SavedTrips extends Component
 
                 $trip->setAttribute('shared_with_me', $trip->user_id !== auth()->id());
 
-                // Destination currency for Upcoming/Ongoing trips when a live
-                // rate is reachable, pesos otherwise — see helpers.php.
+                // The trip's chosen currency (destination if converted in the
+                // planner), else the traveler's home currency — see helpers.php.
                 trip_apply_display_currency($trip);
 
                 return $trip;

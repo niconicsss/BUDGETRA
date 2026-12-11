@@ -955,14 +955,14 @@ class ItineraryManagerTest extends TestCase
         }
     }
 
-    public function test_the_duration_defaults_to_two_seconds(): void
+    public function test_the_duration_defaults_to_three_seconds(): void
     {
         $user = User::factory()->create();
         $this->makeTrip($user);
 
         Livewire::actingAs($user)
             ->test(ItineraryManager::class, ['tab' => 'moments'])
-            ->assertSet('capturaSeconds', 2);
+            ->assertSet('capturaSeconds', 3);
     }
 
     public function test_an_unsupported_duration_falls_back_to_the_default(): void
@@ -973,7 +973,7 @@ class ItineraryManagerTest extends TestCase
         Livewire::actingAs($user)
             ->test(ItineraryManager::class, ['tab' => 'moments'])
             ->set('capturaSeconds', 99)
-            ->assertSet('capturaSeconds', 2);
+            ->assertSet('capturaSeconds', 3);
     }
 
     public function test_the_stated_length_is_photos_times_seconds(): void

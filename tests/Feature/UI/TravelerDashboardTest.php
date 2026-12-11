@@ -245,7 +245,7 @@ class TravelerDashboardTest extends TestCase
         $trip->setAttribute('display_currency_code', 'TWD');
         $trip->setAttribute('display_rate', 1.968);
 
-        $this->assertSame('TWD 88,923', trip_amount($trip, 175000));
+        $this->assertSame('NT$88,923', trip_amount($trip, 175000));
         $this->assertSame(
             trip_amount($trip, 175000),
             (new \App\Livewire\Traveler\SavedTrips())->displayAmount($trip, 175000)

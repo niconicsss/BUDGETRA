@@ -119,6 +119,10 @@ class TripPlannerWizard extends Component
     // amount converted to that currency (see minimumBudget()).
     public const MIN_TRIP_BUDGET_PESOS = 10000;
 
+    /** Emergency fund share of the subtotal. Was a per-user Settings choice
+        (default 10%); that setting is gone, so the default is fixed here. */
+    private const EMERGENCY_BUFFER = 0.10;
+
     public string $travelWith      = ''; // 'solo' | 'group'
 
 
@@ -3414,7 +3418,7 @@ class TripPlannerWizard extends Component
         $this->editingCategory = '';
         $subtotal = $this->transportation + $this->accommodation + $this->food
                   + $this->attractions + $this->shopping;
-        $this->emergency   = round($subtotal * (auth()->user()->default_buffer_pct / 100), 2);
+        $this->emergency   = round($subtotal * self::EMERGENCY_BUFFER, 2);
         $this->budgetLimit = round($subtotal + $this->emergency, 2);
     }
 
@@ -3591,7 +3595,7 @@ class TripPlannerWizard extends Component
 
         $subtotal = $this->transportation + $this->accommodation + $this->food
                   + $this->attractions + $this->shopping;
-        $this->emergency   = round($subtotal * (auth()->user()->default_buffer_pct / 100), 2);
+        $this->emergency   = round($subtotal * self::EMERGENCY_BUFFER, 2);
         $this->budgetLimit = round($subtotal + $this->emergency, 2);
     }
 

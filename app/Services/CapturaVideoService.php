@@ -9,7 +9,7 @@ class CapturaVideoService
 {
     private const SIZE = 1080;
 
-    public const DEFAULT_SECONDS = 2;
+    public const DEFAULT_SECONDS = 3;
 
     /**
      * The only declaration of what durations are permitted. The control, the

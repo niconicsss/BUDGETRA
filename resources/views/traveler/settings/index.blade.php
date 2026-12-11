@@ -133,27 +133,6 @@
     <div class="alert alert-danger mb-16">{{ $errors->first() }}</div>
     @endif
 
-    {{-- Preferences --}}
-    <div class="card settings-card"><div class="card-body">
-        <h2>Preferences</h2>
-        {{-- The "Display currency" picker was removed. It only swapped the symbol
-             printed beside peso figures — including on the expense and savings
-             amount INPUTS — while converting nothing, so any choice other than
-             PHP silently mis-recorded what travellers typed. Budgetra's ledger is
-             pesos; trips still display in their destination currency at a live
-             rate on the trip cards, which is real conversion. --}}
-        <div style="display:grid;grid-template-columns:1fr;gap:16px;">
-            <div>
-                <label class="settings-field-label">Default buffer</label>
-                <select id="bufferSelect" class="settings-select">
-                    @foreach ([0, 5, 10, 15, 20, 25] as $pct)
-                    <option value="{{ $pct }}" {{ (int) $user->default_buffer_pct === $pct ? 'selected' : '' }}>{{ $pct }} percent</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-    </div></div>
-
     {{-- Notifications --}}
     <div class="card settings-card"><div class="card-body">
         <h2>Notifications</h2>
@@ -265,18 +244,6 @@
             body: JSON.stringify(body),
         });
     }
-
-    // Default buffer. The currency picker that used to post alongside it is
-    // gone — see the note on the removed field above.
-    var bufferSelect = document.getElementById('bufferSelect');
-
-    function savePreferences() {
-        if (!bufferSelect) return;
-        patch('{{ route('settings.preferences') }}', {
-            default_buffer_pct: parseInt(bufferSelect.value, 10),
-        });
-    }
-    if (bufferSelect) bufferSelect.addEventListener('change', savePreferences);
 
     // Notification / OCR toggles
     document.querySelectorAll('.settings-notify-toggle').forEach(function (toggle) {

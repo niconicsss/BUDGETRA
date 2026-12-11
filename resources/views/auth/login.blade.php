@@ -93,10 +93,6 @@
             <div class="auth-footer-text">
                 Don't have an account? <a href="{{ route('register') }}">Create one</a>
             </div>
-
-            <div style="text-align:center;margin-top:32px;font-size:12px;color:var(--muted);">
-                © {{ date('Y') }} Budgetra. Smart travel, smarter spending.
-            </div>
         </div>
     </div>
 </div>

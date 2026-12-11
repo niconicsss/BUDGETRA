@@ -1551,13 +1551,16 @@ button:disabled { opacity: 0.65; cursor: not-allowed; }
    has two mutually exclusive <style> blocks and both modes render this. */
 .captura-dropzone {
   flex: 1; gap: 14px; padding: 48px 24px; border-radius: 18px;
-  border-color: #E8C9B5;   /* warmer than --border, so the dashed outline reads at this size */
+  border-color: var(--primary); background: var(--primary-light);
 }
 /* The choice cards are the click targets now, not the box around them, so the
    shared dropzone's whole-area hover and pointer cursor are switched off here.
    Drag-and-drop still highlights the box via .is-dragover. */
 .captura-dropzone { cursor: default; }
-.captura-dropzone:hover { border-color: #E8C9B5; background: none; }
+/* Doubled class: moments.blade.php's own <style> loads after this file and
+   would otherwise reset the border/background back to the grey default. */
+.moments-photo-dropzone.captura-dropzone,
+.moments-photo-dropzone.captura-dropzone:hover { border-color: var(--primary); background: var(--primary-light); }
 .captura-dropzone.is-dragover { border-color: var(--primary); background: var(--primary-light); }
 
 /* ── Captura: Collage / Video choice cards ──────────
@@ -3437,4 +3440,14 @@ body.admin-modal-open { overflow: hidden; }
   font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--muted);
   background: var(--bg-white); border: 1px solid var(--border); border-radius: 999px;
   padding: 4px 11px;
+}
+
+/* ── Leaflet tile seams ────────────────────────────
+   At non-100% display scaling (125% is the Windows default on many laptops)
+   tiles land on fractional pixels and the browser leaves a hairline gap at
+   every tile edge, which reads as a white grid over the map. Overlapping
+   each tile by half a pixel hides the gap without visibly scaling it. */
+.leaflet-container .leaflet-tile-pane img.leaflet-tile {
+  width: 256.5px !important; height: 256.5px !important;
+  mix-blend-mode: normal;
 }

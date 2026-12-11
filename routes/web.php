@@ -44,7 +44,6 @@ Route::middleware(['auth', 'not-admin'])->group(function () {
 
     Route::get('/settings',              [Traveler\SettingsController::class, 'edit'])->name('settings.edit');
     Route::patch('/settings/theme',       [Traveler\SettingsController::class, 'updateTheme'])->name('settings.theme');
-    Route::patch('/settings/preferences', [Traveler\SettingsController::class, 'updatePreferences'])->name('settings.preferences');
     Route::patch('/settings/notifications', [Traveler\SettingsController::class, 'updateNotifications'])->name('settings.notifications');
 
     Route::get('/saved-trips',             \App\Livewire\Traveler\SavedTrips::class)->name('saved-trips');

@@ -55,10 +55,6 @@
             <div class="auth-footer-text">
                 Remembered it? <a href="{{ route('login') }}">Login here</a>
             </div>
-
-            <div style="text-align:center;margin-top:32px;font-size:12px;color:var(--muted);">
-                © {{ date('Y') }} Budgetra. Smart travel, smarter spending.
-            </div>
         </div>
     </div>
 </div>

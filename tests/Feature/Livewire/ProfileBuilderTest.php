@@ -226,6 +226,40 @@ class ProfileBuilderTest extends TestCase
             ->assertSet('homeCity', '');    // and must not come back
     }
 
+    public function test_step_dots_jump_back_to_an_earlier_step(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProfileBuilder::class)
+            ->set('step', 5)
+            ->call('goToStep', 2)
+            ->assertSet('step', 2);
+    }
+
+    public function test_step_dots_stop_forward_at_the_first_unanswered_step(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProfileBuilder::class)
+            ->set('homeCity', 'Manila')
+            ->set('dailyBudget', 0)
+            ->call('goToStep', 6)
+            ->assertSet('step', 2)
+            ->assertDispatched('profile-missing');
+    }
+
+    public function test_step_dots_go_forward_when_every_step_between_is_answered(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProfileBuilder::class)
+            ->set('homeCity', 'Manila')
+            ->set('dailyBudget', 3000)
+            ->call('goToStep', 3)
+            ->assertSet('step', 3)
+            ->assertSeeHtml('wire.goToStep(1)');
+    }
+
     public function test_step_indicator_has_a_connector_between_every_step(): void
     {
         $user = User::factory()->create();

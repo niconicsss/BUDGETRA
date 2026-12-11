@@ -144,7 +144,7 @@
     $filterParams = request()->only(['category', 'date_from', 'date_to']);
 @endphp
 
-<div x-data="{ confirmDeleteId: null, confirmDeleteDesc: '' }" style="max-width:960px;margin:0 auto;width:100%;">
+<div x-data="{ confirmDeleteId: null, confirmDeleteDesc: '' }" style="max-width:960px;margin:0 auto;width:100%;flex:1;display:flex;flex-direction:column;">
 
     {{-- Header: destination selector. Swapped in place alongside
          #expenses-region below, so picking another trip re-renders the label,
@@ -192,7 +192,7 @@
     {{-- Filters + Transactions — swapped in-place via AJAX so choosing a
          filter never triggers a full page reload (see ajaxFilterSubmit
          below); the whole region is re-fetched and its HTML spliced in. --}}
-    <div id="expenses-region">
+    <div id="expenses-region" style="flex:1;display:flex;flex-direction:column;">
 
     {{-- Filters --}}
     <div class="card mb-16"><div class="card-body" style="padding:16px 20px;">
@@ -312,9 +312,11 @@
     </div></div>
 
     {{-- Transactions --}}
-    <div class="card" style="overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;">
+    {{-- Empty: the card stretches to the bottom of the page and centres its
+         message, like the other empty states. With expenses it hugs the list. --}}
+    <div class="card" style="overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;{{ (!$selectedTrip || $expenses->isEmpty()) ? 'flex:1;' : '' }}">
         @if (!$selectedTrip || $expenses->isEmpty())
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center;">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center;">
             <div style="width:56px;height:56px;border-radius:16px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
                 <i class="fa-solid fa-receipt" style="font-size:24px;color:var(--primary);"></i>
             </div>
