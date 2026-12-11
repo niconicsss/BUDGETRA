@@ -140,12 +140,12 @@
                             <form method="POST" action="{{ route('reviews.flag', $review) }}">
                                 @csrf
                                 <input type="hidden" name="reason" value="inappropriate">
-                                <button type="submit">Inappropriate</button>
+                                <button type="submit"><i class="fa-solid fa-ban"></i> Inappropriate</button>
                             </form>
                             <form method="POST" action="{{ route('reviews.flag', $review) }}">
                                 @csrf
                                 <input type="hidden" name="reason" value="improvement">
-                                <button type="submit">Suggest info update</button>
+                                <button type="submit"><i class="fa-regular fa-pen-to-square"></i> Suggest info update</button>
                             </form>
                         </div>
                     </details>
@@ -356,17 +356,22 @@
     .atd-review-flagged { color: var(--danger); }
     .atd-review-flag { position: relative; }
     .atd-review-flag[open] .atd-foot-link { color: var(--danger); }
+    /* Same look as the trip card's kebab menu (.card-menu in style.css). */
     .atd-review-flag-menu {
-        position: absolute; left: 0; top: 22px; z-index: 20; background: var(--bg-white);
-        border: 1.5px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
-        display: flex; flex-direction: column; gap: 2px; min-width: 170px;
+        position: absolute; left: 0; top: 24px; z-index: 20; min-width: 190px; overflow: hidden;
+        background: var(--surface-raised); border: 1px solid var(--border);
+        border-radius: 12px; box-shadow: var(--shadow-lg);
     }
     .atd-review-flag-menu form { margin: 0; }
+    .atd-review-flag-menu form + form { border-top: 1px solid var(--border); }
     .atd-review-flag-menu button {
-        width: 100%; text-align: left; background: none; border: none; padding: 7px 10px; border-radius: 6px;
-        font-size: 12.5px; color: var(--dark); cursor: pointer;
+        width: 100%; background: none; border: none; padding: 11px 16px;
+        font-size: 13px; font-weight: 500; color: var(--dark); cursor: pointer;
+        display: flex; align-items: center; gap: 9px; text-align: left; font-family: inherit;
+        transition: background .15s ease;
     }
-    .atd-review-flag-menu button:hover { background: var(--border-light); }
+    .atd-review-flag-menu button:hover { background: var(--menu-hover); }
+    .atd-review-flag-menu button i { font-size: 12px; color: var(--muted); width: 14px; text-align: center; }
 
     .atd-empty {
         text-align: center; padding: 48px 24px; background: var(--bg-white);

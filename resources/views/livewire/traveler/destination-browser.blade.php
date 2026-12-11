@@ -80,6 +80,8 @@
         </a>
         @endforeach
     </div>
+    {{-- 10 per page, Saved Trips pager (budgetra-livewire). --}}
+    {{ $this->destinations->links() }}
     @endif
 
     <style>

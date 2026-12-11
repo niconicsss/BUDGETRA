@@ -17,7 +17,7 @@
     ][$attraction->category] ?? ['icon' => 'fa-map-pin', 'color' => 'var(--primary)'];
 @endphp
 
-<a href="{{ route('attractions.index') }}" class="atd-back">
+<a href="{{ route('attractions.index') }}" class="back-link">
     <i class="fa-solid fa-arrow-left"></i> All Attractions
 </a>
 
@@ -50,12 +50,6 @@
 ])
 
 <style>
-    .atd-back {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none;
-        background: none; border: none; padding: 0; margin-bottom: 10px;
-    }
-    .atd-back i { font-size: 11px; }
 
     .atd-hero {
         position: relative; border-radius: 22px; overflow: hidden;

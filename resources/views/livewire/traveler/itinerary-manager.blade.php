@@ -299,6 +299,11 @@
            inline display — the rows fell back to block and the empty dot
            span collapsed to nothing. */
         .itin-month-view{flex:1;display:flex;flex-direction:column;}
+        /* Week and Day fill the panel like Month, so an empty date's message
+           can sit in the middle of it. Classes, not inline display, because
+           x-show strips an inline display when it un-hides. */
+        .itin-fill{flex:1;display:flex;flex-direction:column;}
+        .itin-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:120px;font-size:13px;color:var(--muted);margin:0;}
         .itin-day-list{display:flex;flex-direction:column;}
         .itin-ev-list{display:flex;flex-direction:column;gap:10px;}
         .itin-ev-row{display:flex;align-items:flex-start;gap:9px;}
@@ -316,7 +321,12 @@
         .itin-mini-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:7px;transition:background .15s;}
         .itin-mini-day-trip{color:var(--dark);font-weight:600;cursor:pointer;}
         .itin-mini-day-trip:hover{background:var(--primary-light);}
-        .itin-mini-day-selected,.itin-mini-day-selected:hover{background:var(--primary);color:#fff;}
+        /* Days outside the trip: the theme's own muted ink (a fixed light grey
+           read brighter than the in-trip days on the dark themes). A class, not
+           an inline style, so the selected rule below can still win; inline it
+           kept a selected day grey on the primary fill. */
+        .itin-mini-day-off{color:var(--muted);}
+        .itin-mini-day-selected,.itin-mini-day-selected:hover{background:var(--primary);color:#fff;font-weight:700;}
         .itin-cal-toggle{transition:background .15s;}
         .itin-cal-toggle:hover{background:var(--bg);}
     </style>
@@ -374,12 +384,8 @@
                         $isTrip  = $dc >= $tripStart && $dc <= $tripEnd;
                     @endphp
                     <div @click="selDate='{{ $dateStr }}'"
-                         class="itin-mini-day {{ $isTrip ? 'itin-mini-day-trip' : '' }}"
-                         :class="selDate==='{{ $dateStr }}' ? 'itin-mini-day-selected' : ''"
-                         {{-- Days outside the trip are dimmed with the theme's
-                              own muted ink; a fixed light grey read brighter
-                              than the in-trip days on the dark themes. --}}
-                         style="{{ $isTrip ? '' : 'color:var(--muted);' }}">
+                         class="itin-mini-day {{ $isTrip ? 'itin-mini-day-trip' : 'itin-mini-day-off' }}"
+                         :class="selDate==='{{ $dateStr }}' ? 'itin-mini-day-selected' : ''">
                         {{ $d }}
                     </div>
                     @endfor
@@ -403,7 +409,7 @@
 
             {{-- Selected day's events. flex:1 so its bottom lines up with the
                  main calendar when the calendar is the taller column. --}}
-            <div style="flex:1;background:var(--bg-white);border:1.5px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.04);">
+            <div style="flex:1;display:flex;flex-direction:column;background:var(--bg-white);border:1.5px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.04);">
                 <div style="font-size:12px;font-weight:800;color:var(--dark);margin-bottom:12px;text-align:center;" x-text="selDate==='{{ $agendaDate }}' ? {{ $agendaDate === $todayStr ? "'Today\\'s Events'" : "'Trip Events'" }} : 'Events'"></div>
                 {{-- Each row follows the Categories checkboxes, same as the
                      calendar chips — flag is resolved from the colour the same
@@ -426,11 +432,11 @@
                         </div>
                     </div>
                     @endforeach
-                    <p x-show="!({{ implode('||', $dayFlags) }})" style="font-size:12px;color:var(--muted);margin:0;">No events in the selected categories.</p>
+                    <p x-show="!({{ implode('||', $dayFlags) }})" style="font-size:12px;color:var(--muted);margin:0;text-align:center;">No events in the selected categories.</p>
                 </div>
                 @endforeach
                 <template x-if="!{{ Illuminate\Support\Js::from(array_keys($itemsByDate)) }}.includes(selDate)">
-                    <p style="font-size:12px;color:var(--muted);margin:0;">No trips planned on this date.</p>
+                    <p style="flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);margin:0 0 28px;text-align:center;">No trips planned on this date.</p>
                 </template>
             </div>
         </div>
@@ -514,7 +520,7 @@
             </div>
 
             {{-- WEEK VIEW — the 7-day row containing the selected date --}}
-            <div x-show="view==='week'">
+            <div x-show="view==='week'" class="itin-fill">
                 @foreach($months as $mIdx => $month)
                 @php
                     $firstDowSun = $month->copy()->startOfMonth()->dayOfWeek;
@@ -528,13 +534,13 @@
                     if ($week) { $weeks[] = array_pad($week, 7, null); }
                 @endphp
                 <template x-if="mi === {{ $mIdx }}">
-                    <div>
+                    <div class="itin-fill">
                         @foreach($weeks as $wRow)
                         @php
                             $rowDates    = array_filter($wRow);
                             $weekHasItems = collect($rowDates)->contains(fn ($d) => !empty($itemsByDate[$d] ?? []));
                         @endphp
-                        <div x-show="{{ json_encode(array_values($rowDates)) }}.includes(selDate)">
+                        <div x-show="{{ json_encode(array_values($rowDates)) }}.includes(selDate)" class="itin-fill">
                         @if ($weekHasItems)
                         <div class="itin-cal-grid-wide">
                             @foreach($wRow as $dateStr)
@@ -559,7 +565,7 @@
                             @endforeach
                         </div>
                         @else
-                        <p style="font-size:13px;color:var(--muted);text-align:center;padding:40px 0;margin:0;">No trips planned on this date.</p>
+                        <p class="itin-empty">No trips planned on this date.</p>
                         @endif
                         </div>
                         @endforeach
@@ -569,7 +575,7 @@
             </div>
 
             {{-- DAY VIEW — full agenda for the selected date --}}
-            <div x-show="view==='day'">
+            <div x-show="view==='day'" class="itin-fill">
                 @foreach($itemsByDate as $iDate => $iItems)
                 <div x-show="selDate==='{{ $iDate }}'" class="itin-day-list">
                     @foreach($iItems as $it)
@@ -584,7 +590,7 @@
                 @endforeach
                 @php $datesWithItems = array_keys($itemsByDate); @endphp
                 <template x-if="!{{ Illuminate\Support\Js::from($datesWithItems) }}.includes(selDate)">
-                    <p style="font-size:13px;color:var(--muted);text-align:center;padding:40px 0;margin:0;">No trips planned on this date.</p>
+                    <p class="itin-empty">No trips planned on this date.</p>
                 </template>
             </div>
 

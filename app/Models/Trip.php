@@ -10,7 +10,7 @@ class Trip extends Model
     use HasFactory;
     protected $fillable = [
         'user_id', 'destination', 'trip_name', 'start_date', 'end_date',
-        'num_travelers', 'budget_limit', 'budget_currency', 'budget_local',
+        'num_travelers', 'budget_limit', 'budget_currency', 'display_currency', 'budget_local',
         'destination_currency', 'travel_type', 'status', 'notes',
         'cover_image', 'total_cost', 'summary_data', 'origin', 'origin_code', 'destination_code',
         'is_shared', 'share_code',

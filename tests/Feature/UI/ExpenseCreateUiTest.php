@@ -21,7 +21,7 @@ class ExpenseCreateUiTest extends TestCase
         $this->actingAs($user)->get('/expenses/create')
             ->assertStatus(200)
             ->assertSee('Add Expense')
-            ->assertSee('Upload a receipt to auto-fill the details below', false);
+            ->assertDontSee('Upload a receipt to auto-fill the details below', false);
     }
 
     public function test_expense_create_prompts_to_plan_a_trip_when_there_are_none(): void

@@ -68,7 +68,7 @@
     <div class="admin-empty-state">No attractions found.</div>
     @endforelse
 </div>
-<div class="admin-pagination">{{ $attractions->links() }}</div>
+<div class="admin-pagination">{{ $attractions->links('vendor.pagination.budgetra') }}</div>
 
 {{-- Add / Edit modal — one form for both, since the two operations take the
      exact same seven fields. Mode only changes the header, the action and the
@@ -174,7 +174,7 @@
             @csrf @method('DELETE')
             <div class="admin-modal-actions">
                 <button type="button" class="admin-modal-btn admin-modal-btn-cancel" onclick="closeDeleteAttractionModal();">Cancel</button>
-                <button type="submit" class="admin-modal-btn admin-modal-btn-danger"><i class="fa-solid fa-trash"></i> Delete</button>
+                <button type="submit" class="admin-modal-btn admin-modal-btn-danger">Delete</button>
             </div>
         </form>
     </div>

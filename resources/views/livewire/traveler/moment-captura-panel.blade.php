@@ -374,7 +374,13 @@
                  uploads at 12MB and refuses anything bigger before a single
                  validation rule runs, so a larger number here would be a
                  promise nothing keeps. See CAPTURA_MAX_KILOBYTES. --}}
-            <div style="font-size:12px;color:var(--muted);">JPG, PNG or WEBP · up to 10MB each</div>
+            {{-- Same chips as Add Expense's receipt upload. WEBP is still
+                 accepted (see the input's accept list), just not advertised. --}}
+            <div class="dz-format-tags" style="justify-content:center;">
+                <span class="dz-format-tag">JPG</span>
+                <span class="dz-format-tag">PNG</span>
+                <span class="dz-format-tag">Up to 10MB</span>
+            </div>
         </div>
 
         <div wire:loading.flex wire:target="capturaPhotos" class="moments-dropzone-loading" role="status" aria-label="Uploading pictures">

@@ -112,7 +112,9 @@ return [
             // array_replace rather than spread, which renumbers integer keys.
             'options' => array_replace(
                 env('DB_PERSISTENT', false) ? [PDO::ATTR_PERSISTENT => true] : [],
-                defined('Pdo\Pgsql::ATTR_DISABLE_PREPARES') ? [Pdo\Pgsql::ATTR_DISABLE_PREPARES => true] : [],
+                // PHP 8.4 renamed this constant; 8.3 only has the old name. Either works.
+                defined('Pdo\Pgsql::ATTR_DISABLE_PREPARES') ? [constant('Pdo\Pgsql::ATTR_DISABLE_PREPARES') => true]
+                    : (defined('PDO::PGSQL_ATTR_DISABLE_PREPARES') ? [constant('PDO::PGSQL_ATTR_DISABLE_PREPARES') => true] : []),
             ),
         ],
 

@@ -76,7 +76,7 @@ class SavingsGoalManagerTest extends TestCase
     {
         $user = $this->userWithProfile();
         $this->makeGoal($user, ['current_savings' => 10000, 'target_amount' => 10000]);
-        $this->actingAs($user)->get('/savings')->assertStatus(200)->assertSee('Goal Reached!');
+        $this->actingAs($user)->get('/savings')->assertStatus(200)->assertSee('Goal Reached')->assertDontSee('Goal Reached!');
     }
 
     public function test_deposit_that_reaches_the_goal_sends_a_congratulations_notification(): void
@@ -161,7 +161,7 @@ class SavingsGoalManagerTest extends TestCase
 
         $component->assertSee('₱133,000.00')
                   ->assertSee('¥350,000.00')
-                  ->assertSee('1 JPY ≈ ₱0.38 PHP');
+                  ->assertSee('¥1 ≈ ₱0.38')->assertDontSee('1 JPY ≈');
     }
 
     public function test_savings_goal_converts_total_cost_from_destination_to_canadian_traveler_currency(): void
@@ -203,7 +203,7 @@ class SavingsGoalManagerTest extends TestCase
         $component->assertSee('C$3,000.00')
                   ->assertSee('C$1,000.00')
                   ->assertSee('¥351,315.79')
-                  ->assertSee('1 JPY ≈ C$0.0085 CAD');
+                  ->assertSee('¥1 ≈ C$0.0085');
     }
 
     public function test_savings_goal_deposit_in_foreign_home_currency_converts_to_pesos(): void

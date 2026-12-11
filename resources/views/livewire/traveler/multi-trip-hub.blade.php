@@ -109,7 +109,9 @@
                 <p x-show="q.trim() !== ''" x-cloak style="color:var(--muted);font-size:13px;max-width:280px;line-height:1.6;margin:0;">Try searching another trip.</p>
             </div>
             @else
-            <div style="display:flex;flex-wrap:wrap;gap:20px;justify-content:center;">
+            {{-- 3 or more trips in this tab: rows instead of cards. --}}
+            @php $mthAsList = $mthGroup['items']->count() >= 3; @endphp
+            <div class="{{ $mthAsList ? 'item-list' : '' }}" @unless ($mthAsList) style="display:flex;flex-wrap:wrap;gap:20px;justify-content:center;" @endunless>
                 @foreach ($mthGroup['items'] as $trip)
                 @php
                     $tType      = strtoupper($trip->travel_type ?? 'Solo');
@@ -123,6 +125,47 @@
                     $statusLabel = match ($trip->status) { 'active' => 'Ongoing', 'upcoming' => 'Upcoming', 'past' => 'Finished', default => ucfirst($trip->status) };
                     $isPickedForCompare = in_array($trip->id, $compareIds, true);
                 @endphp
+                @if ($mthAsList)
+                {{-- List form, once this tab holds 3 or more trips: the same
+                     facts and the Compare button, on one row. --}}
+                @php
+                    $mthRowCountry = !$trip->is_multi_city ? \App\Support\PlaceCatalog::countryFor($trip->destination) : null;
+                    $cardPct = min(100, $trip->pct_used);
+                @endphp
+                <div class="item-row {{ $isPickedForCompare ? 'is-picked' : '' }}" x-show="matches(@js(trip_search_haystack($trip)))">
+                    <div class="item-row-media">
+                        <img src="{{ $trip->coverImageUrl() }}" alt="{{ $trip->destination }}" loading="lazy">
+                    </div>
+                    <div class="item-row-body">
+                        <div class="item-row-badges">
+                            <span class="item-badge" style="background:{{ $typeColor }};">{{ $tType }}</span>
+                            <span class="item-badge" style="background:{{ $statusColor }};">{{ $statusLabel }}</span>
+                        </div>
+                        <div class="item-row-title">{{ $trip->trip_name ?? $trip->destination }}@if($mthRowCountry)<small>{{ $mthRowCountry }}</small>@endif</div>
+                        <div class="item-row-meta">
+                            <span><i class="fa-solid fa-plane"></i>{{ $trip->origin_code ?? 'MNL' }} to {{ $trip->destination_code ?? '—' }}</span>
+                            <span><i class="fa-regular fa-calendar-days"></i>{{ $fmtDate($trip->start_date, 'M j') }} - {{ $fmtDate($trip->end_date, 'M j, Y') }}</span>
+                        </div>
+                    </div>
+                    <div class="item-row-stat" style="min-width:250px;">
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+                            <span class="item-row-stat-label">Spent</span>
+                            <span style="font-size:12px;font-weight:700;color:var(--dark);">{{ $cardPct }}% used</span>
+                        </div>
+                        <div class="item-row-stat-value">{{ currency_symbol() }}{{ number_format($trip->total_spent, 2) }} <small>of {{ currency_symbol() }}{{ number_format($trip->total_cost ?? $trip->budget_limit, 2) }}</small></div>
+                        <div class="item-row-bar">
+                            <div style="width:{{ $cardPct }}%;background:{{ meter_color($trip->pct_used) }};"></div>
+                        </div>
+                    </div>
+                    <div class="item-row-actions">
+                        <button type="button" wire:click="toggleCompare({{ $trip->id }})"
+                                class="item-row-btn {{ $isPickedForCompare ? 'item-row-btn-outline' : '' }}">
+                            <i class="fa-solid {{ $isPickedForCompare ? 'fa-check' : 'fa-code-compare' }}"></i>
+                            {{ $isPickedForCompare ? 'Selected' : 'Compare' }}
+                        </button>
+                    </div>
+                </div>
+                @else
                 {{-- x-show rather than dropping the node: a card can be
                      selected for comparison, and unmounting it mid-search
                      would lose that. --}}
@@ -194,6 +237,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
                 @endforeach
             </div>
             {{-- Only while a search has filtered this tab down to nothing. --}}

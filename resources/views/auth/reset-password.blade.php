@@ -16,7 +16,7 @@
 {{-- Step 3 of Forgot Password, reached only after the right code. Same
      two-panel layout as Sign In. --}}
 <div class="auth-wrapper">
-    <div class="auth-panel-left" style="position:relative;overflow:hidden;order:2;">
+    <div class="auth-panel-left" style="position:relative;overflow:hidden;order:1;">
         <div style="position:absolute;inset:0;background-image:url('{{ asset('stockimages/loginsidebar.jpg') }}');background-size:cover;background-position:center;filter:blur(3px);transform:scale(1.05);"></div>
         <div style="position:absolute;inset:0;background:rgba(0,0,0,.25);"></div>
         <div style="position:relative;height:100%;display:flex;align-items:center;justify-content:center;">
@@ -25,7 +25,7 @@
         </div>
     </div>
 
-    <div class="auth-panel-right" style="order:1;">
+    <div class="auth-panel-right" style="order:2;">
         <div class="auth-form-wrap">
             <h1 class="auth-title">Set a New Password</h1>
 

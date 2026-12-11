@@ -2804,11 +2804,8 @@ class TripPlannerWizard extends Component
         // Build summary for modal display
         $fromCode = $this->selectedFlight['dep_id'] ?? $this->selectedMcFlight['dep_id'] ?? 'MNL';
         $toCode   = $this->selectedFlight['arr_id'] ?? $this->selectedMcFlight['arr_id'] ?? '';
-        $airline  = $this->selectedFlight['airline'] ?? $this->selectedMcFlight['airline'] ?? 'Flight';
-        $flightDetail = $airline . ' · Round-trip flight (' . $fromCode . ' - ' . $toCode . ' | ' . $toCode . ' - ' . $fromCode . ')';
-        if ($this->selectedFlight && $this->selectedMcFlight) {
-            $flightDetail .= ' + ' . ($this->selectedMcFlight['airline'] ?? 'Flight') . ' (' . ($this->selectedMcFlight['dep_id'] ?? '') . ' - ' . ($this->selectedMcFlight['arr_id'] ?? '') . ')';
-        }
+        // "Round trip, Jetstar, NRT - KIX" — see flight_detail().
+        $flightDetail = flight_detail($this->selectedFlight ?: null, $this->selectedMcFlight ?: null);
 
         $nights      = $this->selectedHotel ? (int)($this->selectedHotel['nights'] ?? 1) : (int)($this->selectedMcHotel['nights'] ?? 1);
         $hotelName   = $this->selectedHotel['name'] ?? $this->selectedMcHotel['name'] ?? null;
@@ -2872,6 +2869,9 @@ class TripPlannerWizard extends Component
             // their own number back instead of the peso figure re-divided by
             // whatever rate is live that day.
             'budget_currency'  => $budgetCurrency,
+            // Destination currency if the conversion offer was accepted,
+            // else the traveller's own — what this trip's expenses are typed in.
+            'display_currency' => $this->displayCurrency(),
             'budget_local'     => $budgetLocal,
             'travel_type'      => 'Solo',
             'num_travelers'    => 1,
@@ -2924,6 +2924,25 @@ class TripPlannerWizard extends Component
         $isRound = $flight && strtolower($flight['type'] ?? '') === 'round trip';
         $hasLeg2 = $flight2 || $hotel2 || !empty($this->selectedMcVenues) || !empty($this->selectedMcAttractions);
 
+        // Each row carries its share of the cost breakdown above, so removing
+        // it from the calendar takes that share back off (Itinerary::booted).
+        // A round-trip flight is split over its two rows, a hotel over its
+        // check-in and check-out.
+        $costOf = fn (string $category, float $cost, string $source, ?string $label = null) => [
+            'cost' => round($cost, 2), 'cost_category' => $category,
+            'cost_source' => $source, 'cost_label' => $label,
+        ];
+        $flightParts = ($flight && $isRound && $totalDays >= 2) ? 2 : 1;
+        $hotelParts  = ($hotel && !$hotel2 && $totalDays >= 2) ? 2 : 1;
+        $hotel2Parts = $totalDays >= 2 ? 2 : 1;
+        $flightShare = $costOf('transportation', (float) ($flight['price'] ?? 0) / $flightParts, 'selection');
+        $hotelShare  = $costOf('accommodation', (float) ($hotel['total'] ?? 0) / $hotelParts, 'selection');
+        $hotel2Share = $costOf('accommodation', (float) ($hotel2['total'] ?? 0) / $hotel2Parts, 'selection');
+        $attrShare   = fn (array $a) => $costOf('attractions',
+            ($a['isFree'] ?? false) ? 0 : (int) preg_replace('/[^\d]/', '', $a['price'] ?? '0'), 'selection', $a['name'] ?? null);
+        $venueShare  = fn (array $v) => $costOf('food',
+            (int) ($v['priceMax'] ?? $v['priceMin'] ?? 0), 'selection', $v['name'] ?? null);
+
         // Day 1 — Arrival: flight in, hotel check-in
         if ($flight) {
             $trip->itinerary()->create([
@@ -2933,7 +2952,7 @@ class TripPlannerWizard extends Component
                 'end_datetime'   => $day1Date->copy()->setTimeFromTimeString('12:00'),
                 'location'       => $destLabel,
                 'notes'          => $flight['number'] ?? null,
-            ]);
+            ] + $flightShare);
         }
         if ($hotel) {
             $trip->itinerary()->create([
@@ -2943,7 +2962,7 @@ class TripPlannerWizard extends Component
                 'end_datetime'   => $day1Date->copy()->setTimeFromTimeString('15:00'),
                 'location'       => $destLabel,
                 'notes'          => self::hotelNote($hotel, $destLabel),
-            ]);
+            ] + $hotelShare);
         }
 
         // Leg 2's start day has to be known before leg 1's activity days are
@@ -3007,7 +3026,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $day->copy()->setTimeFromTimeString($start)->addHours(2),
                     'location'       => $destLabel,
                     'notes'          => self::attractionNote($attr, $destLabel),
-                ]);
+                ] + $attrShare($attr));
             }
 
             foreach ($bucket['venues'] ?? [] as $slot => $venue) {
@@ -3020,7 +3039,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $day->copy()->setTimeFromTimeString($start)->addMinutes(90),
                     'location'       => $destLabel,
                     'notes'          => $venue['cuisine'] ?? null,
-                ]);
+                ] + $venueShare($venue));
             }
         }
 
@@ -3039,7 +3058,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $leg2Day->copy()->setTimeFromTimeString('12:00'),
                     'location'       => $leg2Label,
                     'notes'          => $flight2['number'] ?? null,
-                ]);
+                ] + $costOf('transportation', (float) ($flight2['price'] ?? 0), 'selection'));
             }
             if ($hotel2) {
                 $trip->itinerary()->create([
@@ -3049,7 +3068,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $leg2Day->copy()->setTimeFromTimeString('15:00'),
                     'location'       => $leg2Label,
                     'notes'          => self::hotelNote($hotel2, $leg2Label),
-                ]);
+                ] + $hotel2Share);
             }
 
             foreach ($dayBucketsFor($this->selectedMcAttractions, $this->selectedMcVenues) as $dayIdx => $bucket) {
@@ -3065,7 +3084,7 @@ class TripPlannerWizard extends Component
                         'end_datetime'   => $day->copy()->setTimeFromTimeString($start)->addHours(2),
                         'location'       => $leg2Label,
                         'notes'          => self::attractionNote($attr, $leg2Label),
-                    ]);
+                    ] + $attrShare($attr));
                 }
 
                 foreach ($bucket['venues'] ?? [] as $slot => $venue) {
@@ -3078,7 +3097,7 @@ class TripPlannerWizard extends Component
                         'end_datetime'   => $day->copy()->setTimeFromTimeString($start)->addMinutes(90),
                         'location'       => $leg2Label,
                         'notes'          => $venue['cuisine'] ?? null,
-                    ]);
+                    ] + $venueShare($venue));
                 }
             }
         }
@@ -3095,7 +3114,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $lastDate->copy()->setTimeFromTimeString('11:00'),
                     'location'       => $checkoutLabel,
                     'notes'          => self::hotelNote($checkoutHotel, $checkoutLabel),
-                ]);
+                ] + ($hotel2 ? $hotel2Share : $hotelShare));
             }
             if ($flight && $isRound) {
                 $trip->itinerary()->create([
@@ -3105,7 +3124,7 @@ class TripPlannerWizard extends Component
                     'end_datetime'   => $lastDate->copy()->setTimeFromTimeString('15:00'),
                     'location'       => $origLabel,
                     'notes'          => $flight['number'] ?? null,
-                ]);
+                ] + $flightShare);
             }
         }
 
@@ -3126,6 +3145,15 @@ class TripPlannerWizard extends Component
                         'hotel', 'accommodation'                => 'Hotel',
                         default                                 => 'Activity',
                     };
+                    // Same buckets as categorizeAiCost(), which priced it.
+                    $aiType = strtolower($act['type'] ?? '');
+                    $aiCategory = match (true) {
+                        $aiType === 'accommodation'                    => 'accommodation',
+                        in_array($aiType, ['food', 'restaurant'], true) => 'food',
+                        $aiType === 'transport'                        => 'transportation',
+                        default                                        => 'attractions',
+                    };
+                    $aiCost = isset($act['cost']) && is_numeric($act['cost']) ? (float) $act['cost'] : 0;
                     $trip->itinerary()->create([
                         'title'          => $act['title'] ?? 'Activity',
                         'type'           => $actType,
@@ -3133,6 +3161,8 @@ class TripPlannerWizard extends Component
                         'end_datetime'   => $t->copy()->addHour(),
                         'location'       => $location,
                         'notes'          => $act['description'] ?? null,
+                    ] + [
+                        'cost' => round($aiCost, 2), 'cost_category' => $aiCategory, 'cost_source' => 'ai',
                     ]);
                 }
             }
@@ -3177,6 +3207,8 @@ class TripPlannerWizard extends Component
                 'end_datetime'   => $t->copy()->addHour(),
                 'location'       => $destLabel,
                 'notes'          => $ca['description'] ?: null,
+            ] + [
+                'cost' => round((float) ($ca['cost'] ?? 0), 2), 'cost_category' => 'attractions', 'cost_source' => 'custom',
             ]);
         }
 
@@ -3228,6 +3260,9 @@ class TripPlannerWizard extends Component
             'end_date'         => $this->endDate,
             'budget_limit'     => $pesoBudget,
             'budget_currency'  => $budgetCurrency,
+            // Destination currency if the conversion offer was accepted,
+            // else the traveller's own — what this trip's expenses are typed in.
+            'display_currency' => $this->displayCurrency(),
             'budget_local'     => $budgetCurrency !== 'PHP' ? $budget : null,
             'travel_type'      => 'Solo',
             'num_travelers'    => 1,

@@ -3,9 +3,25 @@ namespace App\Livewire\Traveler;
 
 use App\Models\Destination;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class DestinationBrowser extends Component
 {
+    use WithPagination;
+
+    // 10 per page, with the Saved Trips pager (vendor/pagination/budgetra-livewire).
+    public const PER_PAGE = 10;
+
+    public function paginationView(): string
+    {
+        return 'vendor.pagination.budgetra-livewire';
+    }
+
+    // A new search or filter starts again at page 1; page 3 of the old
+    // list may not exist in the new one.
+    public function updatedSearch(): void { $this->resetPage(); }
+    public function updatedCountry(): void { $this->resetPage(); }
+
     public string $search  = '';
     public string $country = '';
 
@@ -27,7 +43,7 @@ class DestinationBrowser extends Component
             ->whereIn('name', $this->plannerCityNames());
         if ($this->search)  $query->where('name', 'like', "%{$this->search}%");
         if ($this->country) $query->where('country', $this->country);
-        return $query->orderBy('name')->get();
+        return $query->orderBy('name')->paginate(self::PER_PAGE);
     }
 
     public function getCountriesProperty()

@@ -37,8 +37,8 @@ class CurrencyLedgerTest extends TestCase
         $this->actingAs($user)->get(route('expenses.create'))
             ->assertOk()
             ->assertDontSee('Amount ($)')
-            // A peso trip defaults the selector to PHP, not to the account's USD.
-            ->assertSee('value="PHP" selected', false);
+            // A peso trip types its amount in PHP, not in the account's USD.
+            ->assertSee('name="amount_currency" id="amount_currency" value="PHP"', false);
 
         $this->actingAs($user)->get(route('savings.create'))
             ->assertOk()
@@ -58,7 +58,31 @@ class CurrencyLedgerTest extends TestCase
 
         $this->actingAs($user)->get(route('expenses.create'))
             ->assertOk()
-            ->assertSee('value="JPY" selected', false);
+            // No currency picker: the trip decides. This one was planned
+            // without converting, so it stays in the traveller's own currency.
+            ->assertSee('name="amount_currency" id="amount_currency" value="PHP"', false)
+            ->assertDontSee('<select name="amount_currency"', false);
+
+        // Converted to yen when planned: its expenses are typed in yen.
+        Trip::query()->update(['display_currency' => 'JPY']);
+        $this->actingAs($user)->get(route('expenses.create'))
+            ->assertOk()
+            ->assertSee('name="amount_currency" id="amount_currency" value="JPY"', false);
+    }
+
+    // Not converted, and the traveller registered in Canada: their own dollars.
+    public function test_an_unconverted_trip_uses_the_registration_countrys_currency(): void
+    {
+        $user = User::factory()->create(['country' => 'Canada']);
+        Trip::factory()->create([
+            'user_id' => $user->id, 'destination' => 'Tokyo', 'destination_currency' => 'JPY',
+            'display_currency' => 'CAD',
+        ]);
+
+        $this->actingAs($user)->get(route('expenses.create'))
+            ->assertOk()
+            ->assertSee('name="amount_currency" id="amount_currency" value="CAD"', false)
+            ->assertSee('C$', false);
     }
 
     public function test_the_ledger_helpers_always_say_pesos(): void

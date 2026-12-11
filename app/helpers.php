@@ -319,3 +319,91 @@ if (!function_exists('trip_search_haystack')) {
         ]))));
     }
 }
+
+if (! function_exists('budgetra_pager')) {
+    /**
+     * What both Budgetra pagers (vendor/pagination/budgetra and
+     * budgetra-livewire) draw, in the Saved Trips style: every page number
+     * when there are 5 or fewer, otherwise the first two, the current one with
+     * a neighbour each side, the last two, and '…' for each gap. Plus the
+     * shared button styles, so every pager in the app looks the same.
+     *
+     * @return array{current:int, pages:array<int|string>, step:string, num:string, on:string, off:string, dead:string}
+     */
+    function budgetra_pager(\Illuminate\Contracts\Pagination\LengthAwarePaginator $paginator): array
+    {
+        $current = $paginator->currentPage();
+        $last    = $paginator->lastPage();
+
+        if ($last <= 5) {
+            $pages = range(1, $last);
+        } else {
+            $keep = array_unique(array_filter(
+                [1, 2, $current - 1, $current, $current + 1, $last - 1, $last],
+                fn ($p) => $p >= 1 && $p <= $last
+            ));
+            sort($keep);
+
+            $pages = [];
+            $prev  = 0;
+            foreach ($keep as $p) {
+                if ($p - $prev > 1) $pages[] = '…';
+                $pages[] = $p;
+                $prev = $p;
+            }
+        }
+
+        return [
+            'current' => $current,
+            'pages'   => $pages,
+            'step'    => 'display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;border:1.5px solid var(--border);background:transparent;color:var(--dark);font-size:13px;font-weight:700;font-family:inherit;text-decoration:none;',
+            'num'     => 'display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 4px;border-radius:10px;border:none;font-size:13px;font-weight:700;font-family:inherit;text-decoration:none;transition:background .15s ease,color .15s ease;',
+            'on'      => 'background:var(--primary);color:#fff;',
+            'off'     => 'background:var(--bg);color:var(--muted);cursor:pointer;',
+            'dead'    => 'opacity:.4;cursor:not-allowed;pointer-events:none;',
+        ];
+    }
+}
+
+if (! function_exists('flight_detail')) {
+    /**
+     * The Transportation line of a trip's cost breakdown: flight type,
+     * airline, route — "Round trip, Jetstar, NRT - KIX". No middle dots,
+     * bars or brackets. A multi-city second flight follows the same way.
+     */
+    function flight_detail(?array $flight, ?array $flight2 = null): ?string
+    {
+        $one = function (?array $f, bool $withType): ?string {
+            if (! $f) return null;
+            $type  = ucfirst(strtolower(trim((string) ($f['type'] ?? '')))) ?: null;
+            $route = trim(($f['dep_id'] ?? '') . ' - ' . ($f['arr_id'] ?? ''), ' -');
+            return implode(', ', array_filter([$withType ? $type : null, $f['airline'] ?? 'Flight', $route ?: null]));
+        };
+
+        $parts = array_filter([$one($flight, true), $one($flight2, ! $flight)]);
+        return $parts ? implode(', ', $parts) : null;
+    }
+}
+
+if (! function_exists('flight_detail_label')) {
+    /**
+     * Rewrites a Transportation line saved before flight_detail() — e.g.
+     * "Jetstar · Round-trip flight (NRT - KIX | KIX - NRT)" or the shared-trip
+     * "Jetstar (NRT - KIX)" — into the same plain form. Anything else (an
+     * AI-suggested line, say) comes back unchanged.
+     */
+    function flight_detail_label(?string $detail): ?string
+    {
+        if ($detail === null || $detail === '') return $detail;
+
+        $d = preg_replace(
+            '/^(.+?) · Round-trip flight \(\s*([A-Z0-9]*)\s*-\s*([A-Z0-9]*)\s*\|[^)]*\)/u',
+            'Round trip, $1, $2 - $3',
+            $detail
+        );
+        $d = preg_replace('/ \+ (.+?) \(\s*([A-Z0-9]*)\s*-\s*([A-Z0-9]*)\s*\)/u', ', $1, $2 - $3', $d);
+        $d = preg_replace('/^([^,(]+?) \(\s*([A-Z0-9]*)\s*-\s*([A-Z0-9]*)\s*\)/u', '$1, $2 - $3', $d);
+
+        return $d;
+    }
+}

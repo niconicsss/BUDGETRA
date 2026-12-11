@@ -326,7 +326,7 @@
             </div>
             <a href="{{ route('expenses.create') }}{{ $selectedTripId ? '?trip_id='.$selectedTripId : '' }}"
                class="expense-add-pill" style="margin-top:22px;">
-                <i class="fa-solid fa-plus"></i> Add Expenses
+                Add Expenses
             </a>
         </div>
         @else
@@ -343,7 +343,7 @@
         <div style="display:flex;align-items:center;justify-content:flex-end;padding:12px 16px;border-bottom:1px solid var(--border-light);">
             <a href="{{ route('expenses.create') }}{{ $selectedTripId ? '?trip_id='.$selectedTripId : '' }}"
                class="expense-add-pill is-compact">
-                <i class="fa-solid fa-plus"></i> Add Expenses
+                Add Expenses
             </a>
         </div>
         <div>

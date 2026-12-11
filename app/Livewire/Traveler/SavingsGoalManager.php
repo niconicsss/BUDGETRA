@@ -14,6 +14,10 @@ class SavingsGoalManager extends Component
 {
     public SavingsGoal $goal;
 
+    // Set by the Savings Goals page once a tab holds 3 or more goals: the
+    // goal renders as a list row instead of a card.
+    public bool $asList = false;
+
     public bool  $showDeposit    = false;
     public bool  $showProjection = false;
     public bool  $showHistory    = false;
@@ -125,7 +129,10 @@ class SavingsGoalManager extends Component
             $formatted = rtrim(rtrim(number_format($rateInHome, 6), '0'), '.');
         }
 
-        return "1 {$destCode} ≈ {$homeSymbol}{$formatted} {$homeCode}";
+        // Symbols only — "NT$1 ≈ ₱1.94", not "1 TWD ≈ ₱1.94 PHP". A currency
+        // with no symbol on file falls back to its code ("XYZ 1").
+        $destSymbol = $this->destinationCurrencySymbol() ?? ($destCode . ' ');
+        return "{$destSymbol}1 ≈ {$homeSymbol}{$formatted}";
     }
 
     public function displayHomeAmount(float $pesoAmount): string

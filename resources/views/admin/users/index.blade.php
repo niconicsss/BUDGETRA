@@ -128,7 +128,7 @@
             @csrf @method('DELETE')
             <div class="admin-modal-actions">
                 <button type="button" class="admin-modal-btn admin-modal-btn-cancel" onclick="closeDeleteUserModal();">Cancel</button>
-                <button type="submit" class="admin-modal-btn admin-modal-btn-danger" id="deleteUserSubmit"><i class="fa-solid fa-trash"></i> Delete</button>
+                <button type="submit" class="admin-modal-btn admin-modal-btn-danger" id="deleteUserSubmit">Delete</button>
             </div>
         </form>
     </div>

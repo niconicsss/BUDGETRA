@@ -123,7 +123,15 @@ class TripImportService
                 'end_datetime'   => $item->end_datetime,
                 'location'       => $item->location,
                 'notes'          => $item->notes,
-            ])
+            // The copy's breakdown is rebuilt from the picks alone (no AI
+            // costs, no emergency fund), so only a picked flight/hotel/
+            // venue/attraction keeps its cost link; the rest carry none.
+            ] + ($item->cost_source === 'selection' ? [
+                'cost'          => $item->cost,
+                'cost_category' => $item->cost_category,
+                'cost_source'   => 'selection',
+                'cost_label'    => $item->cost_label,
+            ] : []))
         );
 
         return $newTrip;
@@ -168,10 +176,7 @@ class TripImportService
 
         $flight  = $trip->flight_selection;
         $flight2 = $trip->leg2_flight_selection;
-        $flightDetail = $flight ? (($flight['airline'] ?? 'Flight') . ' (' . ($flight['dep_id'] ?? '') . ' - ' . ($flight['arr_id'] ?? '') . ')') : null;
-        if ($flight && $flight2) {
-            $flightDetail .= ' + ' . ($flight2['airline'] ?? 'Flight') . ' (' . ($flight2['dep_id'] ?? '') . ' - ' . ($flight2['arr_id'] ?? '') . ')';
-        }
+        $flightDetail = flight_detail($flight ?: null, $flight2 ?: null);
 
         $hotel  = $trip->hotel_selection;
         $hotel2 = $trip->leg2_hotel_selection;

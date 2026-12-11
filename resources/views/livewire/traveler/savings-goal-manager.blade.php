@@ -1,4 +1,4 @@
-<div style="background:var(--bg-white);border:1.5px solid var(--border);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;width:100%;">
+<div @if ($asList) class="item-row" @else style="background:var(--bg-white);border:1.5px solid var(--border);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;width:100%;" @endif>
 
     @php
         $trip       = $goal->trip;
@@ -17,6 +17,64 @@
         $isPastGoal = $tripStatus === 'past';
     @endphp
 
+    @if ($asList)
+    {{-- List form, once the tab holds 3 or more goals: the same facts and
+         actions as the card, on one row. --}}
+    @php
+        $statusLabel = match($tripStatus) { 'active' => 'Ongoing', 'upcoming' => 'Upcoming', 'past' => 'Finished', default => ucfirst($tripStatus) };
+        $rowCountry  = !$trip?->is_multi_city ? \App\Support\PlaceCatalog::countryFor($trip?->destination) : null;
+        $rowPct      = $targetCost > 0 ? min(100, round($saved / $targetCost * 100, 1)) : 0;
+        $rowDone     = $saved >= $targetCost;
+    @endphp
+    <div class="item-row-media">
+        @if($cover)
+        <img src="{{ $cover }}" alt="{{ $dest }}" loading="lazy" onerror="this.style.display='none'">
+        @endif
+    </div>
+    <div class="item-row-body">
+        <div class="item-row-badges">
+            <span class="item-badge" style="background:{{ $typeColor }};">{{ $tType }}</span>
+            <span class="item-badge" style="background:{{ $statusColor }};">{{ $statusLabel }}</span>
+        </div>
+        <div class="item-row-title">{{ $dest }}@if($rowCountry)<small>{{ $rowCountry }}</small>@endif</div>
+        @if($trip)
+        <div class="item-row-meta">
+            @if($fromCode)
+            <span><i class="fa-solid fa-plane"></i>{{ $fromCode }}{{ $toCode ? ' to '.$toCode : '' }}</span>
+            @endif
+            @if($dateFrom)
+            <span><i class="fa-regular fa-calendar-days"></i>{{ $dateFrom }} – {{ $dateTo }}</span>
+            @endif
+        </div>
+        @endif
+    </div>
+    <div class="item-row-stat" style="min-width:230px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+            <span class="item-row-stat-label">Saved</span>
+            <span style="font-size:12px;font-weight:700;color:{{ $rowDone ? 'var(--success)' : 'var(--dark)' }};">{{ $rowDone ? 'Completed' : $rowPct.'%' }}</span>
+        </div>
+        <div class="item-row-stat-value">{{ $this->displayAmount($saved) }} <small>of {{ $this->displayAmount($targetCost) }}</small></div>
+        <div class="item-row-bar">
+            <div style="width:{{ $rowPct }}%;background:{{ $rowDone ? 'var(--success)' : meter_color($rowPct, 'progress') }};"></div>
+        </div>
+    </div>
+    <div class="item-row-actions">
+        @if($this->isGroup)
+        <button wire:click="openHistory" type="button" class="item-row-icon" title="Savings history">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+        </button>
+        @endif
+        @if($rowDone)
+        <span class="item-row-btn is-off">Goal Reached</span>
+        @elseif($isPastGoal)
+        <button type="button" disabled class="item-row-btn" title="This trip has already finished — savings can no longer be added.">Trip Finished</button>
+        @else
+        <button wire:click="openDeposit" type="button" class="item-row-btn">
+            Add Savings
+        </button>
+        @endif
+    </div>
+    @else
     {{-- Cover image --}}
     <div style="position:relative;height:200px;background:linear-gradient(135deg,var(--primary),#C8874A);overflow:hidden;flex-shrink:0;">
         @if($cover)
@@ -154,7 +212,7 @@
         <div style="margin-top:auto;">
             @if($cardDone)
             <div style="width:100%;background:var(--border-light);color:var(--muted);border-radius:12px;padding:14px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;font-family:'Hanken Grotesk',sans-serif;">
-                <i class="fa-solid fa-check"></i> Goal Reached!
+                Goal Reached
             </div>
             @elseif($isPastGoal)
             <button type="button" disabled title="This trip has already finished — savings can no longer be added."
@@ -165,11 +223,12 @@
             <button wire:click="openDeposit"
                     style="width:100%;background:var(--primary);color:#fff;border:none;border-radius:12px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-family:'Hanken Grotesk',sans-serif;transition:background .18s,gap .18s;"
                     onmouseenter="this.style.background='var(--primary-dark)';this.style.gap='9px'" onmouseleave="this.style.background='var(--primary)';this.style.gap='7px'">
-                <i class="fa-solid fa-circle-plus" style="font-size:15px;"></i> Add Savings
+                Add Savings
             </button>
             @endif
         </div>
     </div>
+    @endif
 
     {{-- Deposit modal --}}
     @if ($showHistory)
@@ -200,7 +259,7 @@
                         <div style="font-size:11px;color:var(--muted);">{{ $h['at']?->format('M j, Y · g:i A') }}</div>
                     </div>
                     <div style="font-size:13px;font-weight:700;white-space:nowrap;color:{{ $isDep ? '#16A34A' : 'var(--muted)' }};">
-                        {{ $isDep ? '+' : 'Target ' }}{{ $this->displayHomeAmount($h['amount']) }}
+                        {{ $isDep ? '+' : '' }}{{ $this->displayHomeAmount($h['amount']) }}
                     </div>
                 </div>
                 @empty
@@ -238,12 +297,6 @@
                 $destToHomeRate = $destRate > 0 ? ($destRate / $homeRate) : 1.0;
             @endphp
             <div style="margin-bottom:14px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Amount to Save ({{ $homeCode }})</div>
-                    <div style="font-size:11px;font-weight:600;color:var(--muted);">
-                        Remaining: <span style="color:var(--dark);font-weight:700;">{{ $homeSym }}{{ number_format($depositRemainingHome, 2) }}</span>
-                    </div>
-                </div>
                 <div x-data="{
                         display: '',
                         max: {{ round($depositRemainingHome, 2) }},
@@ -274,6 +327,7 @@
                      onfocusin="this.style.borderColor='var(--primary)';this.style.boxShadow='0 0 0 4px rgba(147,75,25,0.08)'" onfocusout="this.style.borderColor='var(--border)';this.style.boxShadow='none'">
                     <span style="font-size:14px;font-weight:600;color:var(--muted);flex-shrink:0;">{{ $homeSym }}</span>
                     <input type="text" inputmode="decimal"
+                           aria-label="Amount to save ({{ $homeCode }})"
                            x-model="display" @input="update($event)"
                            style="flex:1;border:none;outline:none;font-size:15px;font-weight:600;color:var(--dark);background:transparent;font-family:'Hanken Grotesk',sans-serif;"
                            placeholder="0.00">

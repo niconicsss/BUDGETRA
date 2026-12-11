@@ -157,10 +157,12 @@
                  would have left page 1 showing whichever 1 of its 3 matched
                  and the rest of the results stranded on later pages. Rank is
                  recomputed among the cards that currently match. --}}
+            {{-- 3 or more trips in this tab: rows instead of cards. --}}
+            @php $stAsList = $stGroup['items']->count() >= 3; @endphp
             <div x-data="{
                     page: 1,
                     hays: @js($stIndex[$stGroup['key']]),
-                    perPage: 3,
+                    perPage: {{ $stAsList ? 10 : 3 }},
                     rank(i) {
                         if (!this.matches(this.hays[i])) return -1;
                         let r = 0;
@@ -178,10 +180,10 @@
                  }"
                  x-init="$watch('q', () => page = 1)"
                  style="display:flex;flex-direction:column;">
-            <div style="width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:28px;align-items:flex-start;">
+            <div style="width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:{{ $stAsList ? '12px' : '28px' }};align-items:flex-start;">
                 @foreach ($stGroup['items'] as $trip)
-                <div x-show="pageOf({{ $loop->index }}) === page" style="{{ $detailTripId === $trip->id ? 'flex:0 0 calc((100% - 56px) / 3 * 2 + 28px);max-width:calc((100% - 56px) / 3 * 2 + 28px);' : 'flex:0 0 calc((100% - 56px) / 3);max-width:calc((100% - 56px) / 3);' }}">
-        <div style="display:flex;align-items:stretch;">
+                <div x-show="pageOf({{ $loop->index }}) === page" style="{{ $stAsList ? 'flex:0 0 100%;max-width:100%;' : ($detailTripId === $trip->id ? 'flex:0 0 calc((100% - 56px) / 3 * 2 + 28px);max-width:calc((100% - 56px) / 3 * 2 + 28px);' : 'flex:0 0 calc((100% - 56px) / 3);max-width:calc((100% - 56px) / 3);') }}">
+        <div style="display:flex;align-items:stretch;{{ $stAsList ? 'flex-direction:column;gap:10px;' : '' }}">
         @php
             // A never-finished draft (saved before a destination was picked)
             // stores the literal placeholder 'Draft' in the destination
@@ -204,6 +206,78 @@
             };
             $isDraft = $trip->status === 'draft';
         @endphp
+        @if ($stAsList)
+        {{-- List form, once this tab holds 3 or more trips: the same facts
+             and actions as the card, on one row. --}}
+        @php
+            $typeColor   = $tType === 'GROUP' ? '#A855F7' : '#14B8A6';
+            $statusLabel = match($trip->status) { 'active' => 'Ongoing', 'upcoming' => 'Upcoming', 'past' => 'Finished', 'draft' => 'Draft', default => ucfirst($trip->status) };
+            $rowCountry  = !$trip->is_multi_city ? \App\Support\PlaceCatalog::countryFor($trip->destination) : null;
+        @endphp
+        <div wire:key="trip-{{ $trip->id }}" class="item-row {{ $detailTripId === $trip->id ? 'is-picked' : '' }}">
+            <div class="item-row-media">
+                @if($cover)
+                <img src="{{ $cover }}" alt="{{ $dest }}" loading="lazy" onerror="this.style.display='none'">
+                @endif
+            </div>
+            <div class="item-row-body">
+                <div class="item-row-badges">
+                    <span class="item-badge" style="background:{{ $typeColor }};">{{ $tType }}</span>
+                    <span class="item-badge" style="background:{{ $statusColor }};">{{ $statusLabel }}</span>
+                </div>
+                <div class="item-row-title">{{ $dest }}@if($rowCountry)<small>{{ $rowCountry }}</small>@endif</div>
+                <div class="item-row-meta">
+                    @if($fromCode && $toCode)
+                    <span><i class="fa-solid fa-plane"></i>{{ $fromCode }} to {{ $toCode }}@if($trip->is_multi_city && $trip->leg2_destination) · {{ $toCode }} to {{ $trip->leg2_destination_code ?? '' }}@endif</span>
+                    @endif
+                    <span><i class="fa-regular fa-calendar-days"></i>{{ $dateFrom }} - {{ $dateTo }}</span>
+                    @if ($trip->shared_with_me)
+                    <span><i class="fa-solid fa-user-group"></i>Shared by {{ $trip->user->full_name ?? 'a fellow traveler' }}</span>
+                    @endif
+                </div>
+            </div>
+            <div class="item-row-stat">
+                <div class="item-row-stat-label">Trip Cost</div>
+                <div class="item-row-stat-value">{{ $this->displayAmount($trip, $displayCost) }}</div>
+            </div>
+            <div class="item-row-actions">
+                @if ($isDraft)
+                <a href="{{ route('trips.plan') }}?draft={{ $trip->id }}" wire:navigate class="item-row-btn">
+                    <i class="fa-regular fa-pen-to-square"></i> Continue Editing
+                </a>
+                <button type="button" wire:click="confirmDelete({{ $trip->id }})" class="item-row-btn item-row-btn-danger">
+                    Delete
+                </button>
+                @else
+                <button type="button" wire:click="showDetail({{ $trip->id }})" class="item-row-btn">
+                    {{ $detailTripId === $trip->id ? 'Hide Details' : 'View Details' }}
+                </button>
+                <a href="{{ route('expenses.index') }}?trip_id={{ $trip->id }}" class="item-row-btn item-row-btn-outline">
+                    Add Expense
+                </a>
+                <button type="button" wire:click="openShare({{ $trip->id }})" class="item-row-icon" title="Share this trip">
+                    <i class="fa-solid fa-share-nodes"></i>
+                </button>
+                <a href="{{ route('reports.download') }}?trip_id={{ $trip->id }}" class="item-row-icon" title="Download trip PDF">
+                    <i class="fa-solid fa-file-arrow-down"></i>
+                </a>
+                <div x-data="{ open: false }" style="position:relative;">
+                    <button type="button" @click.stop="open = !open" @click.away="open = false" class="item-row-icon" title="More">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    </button>
+                    <div x-show="open" x-transition x-cloak class="card-menu">
+                        <button wire:click="openEditName({{ $trip->id }})" @click="open=false">
+                            <i class="fa-regular fa-pen-to-square"></i> Edit Trip
+                        </button>
+                        <button wire:click="confirmDelete({{ $trip->id }})" @click="open=false" class="card-menu-danger">
+                            <i class="fa-regular fa-trash-can"></i> Delete Trip
+                        </button>
+                    </div>
+                </div>
+                @endif
+            </div>
+        </div>
+        @else
         <div wire:key="trip-{{ $trip->id }}" style="position:relative;background:var(--bg-white);border:1.5px solid var(--border);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;width:100%;">
             <div @if($isDraft) style="filter:blur(6px);pointer-events:none;user-select:none;" @endif>
             {{-- Cover image --}}
@@ -316,12 +390,12 @@
                     <button wire:click="showDetail({{ $trip->id }})"
                             style="flex:1;background:{{ $detailTripId === $trip->id ? 'var(--primary-dark)' : 'var(--primary)' }};color:#fff;border:none;border-radius:10px;padding:12px 8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .18s;"
                             onmouseenter="this.style.background='var(--primary-dark)'" onmouseleave="this.style.background='{{ $detailTripId === $trip->id ? 'var(--primary-dark)' : 'var(--primary)' }}'">
-                        <i class="fa-regular fa-eye" style="font-size:13px;"></i> {{ $detailTripId === $trip->id ? 'Hide Details' : 'View Details' }}
+                        {{ $detailTripId === $trip->id ? 'Hide Details' : 'View Details' }}
                     </button>
                     <a href="{{ route('expenses.index') }}?trip_id={{ $trip->id }}"
                        style="flex:1;background:transparent;color:var(--primary);border:1.5px solid var(--primary);border-radius:10px;padding:12px 6px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;transition:background .18s;"
                        onmouseenter="this.style.background='var(--primary-light)'" onmouseleave="this.style.background='transparent'">
-                        <i class="fa-solid fa-receipt" style="font-size:11px;"></i>Add Expense
+                        Add Expense
                     </a>
                 </div>
                 @endif
@@ -344,6 +418,7 @@
             </div>
             @endif
         </div>
+        @endif
 
         @if ($detailTripId === $trip->id)
         @php
@@ -361,7 +436,7 @@
             ];
         @endphp
         <div class="st-panel-pop st-thin-scroll" wire:key="detail-{{ $trip->id }}"
-             style="width:320px;flex-shrink:0;margin-left:16px;background:var(--bg-white);border-radius:20px;overflow-y:auto;max-height:{{ 200 + 20 + 62 + 44 + 42 }}px;">
+             style="{{ $stAsList ? 'width:100%;border:1.5px solid var(--border);' : 'width:320px;flex-shrink:0;margin-left:16px;' }}background:var(--bg-white);border-radius:20px;overflow-y:auto;max-height:{{ $stAsList ? 'none' : (200 + 20 + 62 + 44 + 42).'px' }};">
 
             <div style="padding:18px 20px 6px;display:flex;align-items:center;gap:9px;">
                 <div style="width:26px;height:26px;border-radius:8px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
@@ -371,7 +446,7 @@
             </div>
 
             {{-- Summary rows --}}
-            <div style="margin:14px 16px;display:flex;flex-direction:column;gap:8px;">
+            <div style="margin:14px 16px;gap:8px;{{ $stAsList ? 'display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));' : 'display:flex;flex-direction:column;' }}">
                 @if(empty($sd))
                 <div style="padding:24px 14px;text-align:center;background:var(--bg-white);border-radius:14px;">
                     <i class="fa-solid fa-circle-info" style="font-size:20px;color:#D4C5B5;margin-bottom:8px;display:block;"></i>
@@ -383,6 +458,8 @@
                     $rowData   = $sd[$key] ?? null;
                     $rowCost   = $rowData['cost'] ?? 0;
                     $rowDetail = $rowData['detail'] ?? null;
+                    // Trips saved earlier hold the older flight wording.
+                    if ($key === 'transportation') $rowDetail = flight_detail_label($rowDetail);
                     $rowExtra  = $rowData['extra'] ?? 0;
                     if (!$rowCost && !$rowDetail) continue;
                 @endphp
@@ -500,7 +577,7 @@
                         style="flex:1;background:#DC2626;color:#fff;border:none;border-radius:12px;padding:12px 0;font-size:13px;font-weight:700;cursor:pointer;transition:background .18s,transform .12s;"
                         onmouseenter="this.style.background='#B91C1C'" onmouseleave="this.style.background='#DC2626'"
                         onmousedown="this.style.transform='scale(.97)'" onmouseup="this.style.transform='scale(1)'">
-                    <span wire:loading.remove wire:target="deleteTrip"><i class="fa-solid fa-trash-can" style="font-size:11px;margin-right:6px;"></i>Delete</span>
+                    <span wire:loading.remove wire:target="deleteTrip">Delete</span>
                     <span wire:loading wire:target="deleteTrip"><i class="fa-solid fa-spinner fa-spin"></i></span>
                 </button>
             </div>

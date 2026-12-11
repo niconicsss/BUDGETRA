@@ -135,14 +135,16 @@
                 <p x-show="q.trim() !== ''" x-cloak style="color:var(--muted);font-size:13px;max-width:280px;line-height:1.6;margin:0;">Try searching another goal.</p>
             </div>
             @else
-            <div style="width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;align-items:flex-start;">
+            {{-- 3 or more goals in this tab: rows instead of cards. --}}
+            @php $sgAsList = $sgGroup['items']->count() >= 3; @endphp
+            <div class="{{ $sgAsList ? 'item-list' : '' }}" @unless ($sgAsList) style="width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;align-items:flex-start;" @endunless>
                 @foreach ($sgGroup['items'] as $goal)
                 {{-- x-show, not a wrapper that unmounts the card: the goal
                      card is a Livewire component, and tearing it out of the
                      DOM on every keystroke would remount it (and drop any
                      open deposit modal) instead of just hiding it. --}}
-                <div x-show="matches(@js($sgHay($goal)))" style="flex:1 1 360px;max-width:420px;">
-                    @livewire('traveler.savings-goal-manager', ['goal' => $goal], key($goal->id))
+                <div x-show="matches(@js($sgHay($goal)))" style="{{ $sgAsList ? 'width:100%;' : 'flex:1 1 360px;max-width:420px;' }}">
+                    @livewire('traveler.savings-goal-manager', ['goal' => $goal, 'asList' => $sgAsList], key($goal->id . ($sgAsList ? '-row' : '')))
                 </div>
                 @endforeach
             </div>

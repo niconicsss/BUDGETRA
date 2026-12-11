@@ -56,6 +56,8 @@ class ReportService
             $row    = $data[$key] ?? null;
             $cost   = (float) ($row['cost'] ?? 0);
             $detail = $row['detail'] ?? null;
+            // Trips saved earlier hold the older flight wording.
+            if ($key === 'transportation') $detail = flight_detail_label($detail);
 
             // A line the planner never filled in is left out rather than
             // printed as a zero, which would read as "this costs nothing".

@@ -8,7 +8,7 @@
 
 @section('content')
 
-<a href="{{ route('destinations.index') }}" class="dst-back">
+<a href="{{ route('destinations.index') }}" class="back-link">
     <i class="fa-solid fa-arrow-left"></i> All Destinations
 </a>
 
@@ -90,12 +90,6 @@
 {{-- Inside the section: it used to follow @endsection, which printed it
      before the layout's <html>. --}}
 <style>
-    .dst-back {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none;
-        background: none; border: none; padding: 0; margin-bottom: 10px;
-    }
-    .dst-back i { font-size: 11px; }
 
     .dst-hero {
         position: relative; border-radius: 22px; overflow: hidden;

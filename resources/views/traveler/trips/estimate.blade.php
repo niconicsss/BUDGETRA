@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Cost Estimate')
 @section('content')
+<a href="{{ route('trips.show', $trip) }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Trip</a>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
     <h1>Cost Estimate: {{ $trip->destination }}</h1>
-    <a href="{{ route('trips.show', $trip) }}" class="btn btn-secondary">← Back to Trip</a>
 </div>
 <p>{{ $days }} day(s) &bull; {{ $trip->num_travelers ?? 1 }} traveler(s) &bull; {{ $trip->travel_type }}</p>
 

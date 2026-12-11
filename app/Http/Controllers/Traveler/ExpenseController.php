@@ -44,12 +44,17 @@ class ExpenseController extends Controller
     }
 
     /**
-     * What a trip's expenses should default to being typed in: the destination's
-     * own currency, because that's what the traveller is handing over at the till.
+     * The currency a trip's expenses are typed in: the one the trip was
+     * planned in — the destination's when the traveller accepted the
+     * planner's conversion, otherwise their own, from the country picked at
+     * sign-up. Trips saved before that choice was recorded use the home
+     * currency.
      */
     public static function defaultCurrencyForTrip(?Trip $trip): string
     {
-        return $trip?->destination_currency ?: 'PHP';
+        $code = $trip?->display_currency ?: home_currency();
+
+        return in_array($code, self::currencyCodes(), true) ? $code : 'PHP';
     }
 
     public function index(Request $request)
@@ -297,7 +302,9 @@ class ExpenseController extends Controller
 
         // Nothing readable on the receipt itself falls back to the trip's own
         // currency, which is what the traveller was most likely paying in.
-        $result['currency'] = $result['currency'] ?? self::defaultCurrencyForTrip($trip);
+        // A receipt is printed where it was paid, so the destination's currency
+        // comes first here, ahead of the trip's planning currency.
+        $result['currency'] = $result['currency'] ?? ($trip?->destination_currency ?: self::defaultCurrencyForTrip($trip));
 
         if (! auth()->user()->ocr_auto_categorize) {
             unset($result['category']);

@@ -169,6 +169,39 @@ class TripPlannerWizardTest extends TestCase
         $this->assertSame(150, (int) $trip->summary_data['attractions']['cost']);
     }
 
+    public function test_saved_rows_carry_their_cost_so_removing_one_updates_the_trip(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(TripPlannerWizard::class)
+            ->set('manualFrom', 'Manila')
+            ->set('manualTo', 'Cebu')
+            ->set('startDate', '2027-02-01')
+            ->set('endDate', '2027-02-08')
+            ->set('manualBudgetMin', '20000')
+            ->set('manualBudgetMax', '30000')
+            ->set('venueResults', [$this->fakeVenue('Larsian BBQ')])
+            ->call('toggleVenue', 0)
+            ->set('attractionResults', [$this->fakeAttraction('Fort San Pedro')])
+            ->call('toggleAttraction', 0)
+            ->call('saveItinerary');
+
+        $trip = Trip::where('user_id', $user->id)->first();
+        // Not converted when planned: expenses stay in the traveller's own currency.
+        $this->assertSame('PHP', $trip->display_currency);
+        $emergency = (float) $trip->summary_data['emergency_fund']['cost'];
+        $this->assertEquals((float) $trip->total_cost - $emergency, (float) $trip->itinerary()->sum('cost'));
+
+        $before = (float) $trip->total_cost;
+        Itinerary::where('trip_id', $trip->id)->where('cost_label', 'Fort San Pedro')->first()->delete();
+
+        $trip->refresh();
+        $this->assertEquals($before - 150, (float) $trip->total_cost);
+        $this->assertEquals(0, $trip->summary_data['attractions']['cost']);
+        $this->assertNull($trip->summary_data['attractions']['detail']);
+    }
+
     // Gap found live: the wizard's own currency-conversion modal only ever
     // affected what got SHOWN during planning — the saved Trip itself never
     // remembered the destination's currency at all, unlike TARA's version

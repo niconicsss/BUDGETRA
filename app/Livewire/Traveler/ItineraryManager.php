@@ -292,9 +292,11 @@ class ItineraryManager extends Component
         $trip = $this->selectedTrip;
         if (!$trip) return;
 
+        // One model at a time, so Itinerary's deleted hook takes the row's
+        // cost off the trip's breakdown and total.
         Itinerary::where('id', $itemId)
             ->where('trip_id', $trip->id)
-            ->delete();
+            ->get()->each->delete();
 
         // If no items left, close day modal
         if (!Itinerary::where('trip_id', $trip->id)
@@ -320,7 +322,7 @@ class ItineraryManager extends Component
 
         Itinerary::where('trip_id', $trip->id)
             ->whereDate('start_datetime', $dateStr)
-            ->delete();
+            ->get()->each->delete();
 
         $attractions = Attraction::where('destination', 'LIKE', '%' . $dest . '%')
             ->orWhere('name', 'LIKE', '%' . $dest . '%')

@@ -38,7 +38,7 @@ class DestinationController extends Controller
         if ($request->filled('region')) {
             $query->where('region', $request->region);
         }
-        $destinations = $query->paginate(24)->withQueryString();
+        $destinations = $query->paginate(10)->withQueryString(); // 10 per page, like the traveler lists
         return view('admin.destinations.index', compact('destinations', 'active'));
     }
 

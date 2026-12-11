@@ -16,7 +16,7 @@
 {{-- Step 2 of Forgot Password: the 6-digit code from the email. Same
      two-panel layout as Sign In. --}}
 <div class="auth-wrapper">
-    <div class="auth-panel-left" style="position:relative;overflow:hidden;order:2;">
+    <div class="auth-panel-left" style="position:relative;overflow:hidden;order:1;">
         <div style="position:absolute;inset:0;background-image:url('{{ asset('stockimages/loginsidebar.jpg') }}');background-size:cover;background-position:center;filter:blur(3px);transform:scale(1.05);"></div>
         <div style="position:absolute;inset:0;background:rgba(0,0,0,.25);"></div>
         <div style="position:relative;height:100%;display:flex;align-items:center;justify-content:center;">
@@ -25,7 +25,7 @@
         </div>
     </div>
 
-    <div class="auth-panel-right" style="order:1;">
+    <div class="auth-panel-right" style="order:2;">
         <div class="auth-form-wrap">
             <h1 class="auth-title">Enter Reset Code</h1>
             <p class="auth-subtitle">Sent to <strong style="color:var(--dark);">{{ $email }}</strong>. It expires in 15 minutes.</p>
@@ -64,10 +64,6 @@
                 Didn't get it?
                 <button type="submit" class="auth-link-btn">Resend code</button>
             </form>
-
-            <div class="auth-footer-text" style="margin-top:8px;">
-                <a href="{{ route('password.request') }}">Use a different email</a>
-            </div>
         </div>
     </div>
 </div>

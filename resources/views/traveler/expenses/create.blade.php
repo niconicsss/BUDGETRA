@@ -57,12 +57,6 @@
        every form in this app, but was never actually given a style anywhere
        — the class did nothing. This also backs the new inline (client-side,
        as-you-type) validation added on this page. */
-    .exp-back {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none;
-        background: none; border: none; padding: 0; margin-bottom: 12px;
-    }
-    .exp-back i { font-size: 11px; }
 
     /* Empty-on-submit: the app-wide .form-control.is-invalid in style.css
        (plain red border, no ring) covers the inputs here. */
@@ -94,7 +88,7 @@
     }
     .exp-select-trigger {
         display: flex; align-items: center; gap: 10px;
-        text-align: left; cursor: pointer; font-weight: 700; color: var(--dark);
+        text-align: left; cursor: pointer; font-weight: 600; color: var(--dark);
     }
     .exp-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .exp-select-value.is-placeholder { color: #9CA3AF; font-weight: 400; }
@@ -112,11 +106,13 @@
     .exp-select-option {
         display: block; width: 100%; text-align: left; padding: 11px 16px;
         border: none; background: none; font-family: inherit; font-size: 13px;
-        font-weight: 700; color: var(--dark); cursor: pointer;
+        font-weight: 400; color: var(--muted); cursor: pointer;
     }
     .exp-select-option:hover,
     .exp-select-option:focus-visible { background: var(--bg); outline: none; }
-    .exp-select-option[aria-selected="true"] { color: var(--primary); background: var(--primary-light); }
+    /* Same as the Expenses page dropdown: plain grey options, the picked one
+       semi-bold in the primary colour. */
+    .exp-select-option[aria-selected="true"] { color: var(--primary); background: var(--primary-light); font-weight: 600; }
     /* is-invalid / ocr-filled land on the hidden native <select>; the ring
        belongs on the visible trigger beside it. */
     .exp-select-native.is-invalid + .exp-select-trigger {
@@ -144,12 +140,11 @@
     .dropzone.ocr-active .dz-prompt-icon { background: var(--bg-white); }
     .dz-prompt-title { font-size: 16px; font-weight: 700; color: var(--dark); }
     .dz-prompt-title span { color: var(--primary); }
-    .dz-format-tags { display: flex; gap: 8px; margin-top: 14px; }
-    .dz-format-tag {
-        font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--muted);
-        background: var(--bg-white); border: 1px solid var(--border); border-radius: 999px;
-        padding: 4px 11px;
-    }
+    /* .dz-format-tags / .dz-format-tag: style.css (shared with Captura). */
+
+    /* The currency symbol in front of the amount, where the coin icon was.
+       Text, not an icon: "NT$" or "C$" needs room the icon slot lacks. */
+    .amount-symbol { font-size: 14px; font-weight: 700; font-style: normal; color: var(--dark); white-space: nowrap; }
     .dropzone:hover .dz-prompt-icon i,
     .dropzone.drag-over .dz-prompt-icon i { transform: translateY(-2px); }
     .dz-prompt-icon i { transition: transform .2s ease; }
@@ -180,22 +175,23 @@
 {{-- margin:auto, not 0 auto — .dash-content is a flex column, so auto block
      margins split its leftover height evenly above and below instead of
      letting all the slack pile up underneath the cards. --}}
+{{-- Top-left of the page like the trip planner's back links, not inside
+     the centred column. --}}
+<a href="{{ route('expenses.index') }}{{ request('trip_id') ? '?trip_id='.request('trip_id') : '' }}" class="back-link">
+    <i class="fa-solid fa-arrow-left"></i> Back to Expenses
+</a>
 <div style="max-width:1180px;width:100%;margin:auto;">
-    <a href="{{ route('expenses.index') }}{{ request('trip_id') ? '?trip_id='.request('trip_id') : '' }}" class="exp-back">
-        <i class="fa-solid fa-arrow-left"></i> Back to Expenses
-    </a>
     {{-- One unified card instead of two separate boxes sitting side by
          side — a single header/intro makes this read as one "add an
          expense" step, with the receipt scan just being how you can
          optionally fill it in, not a disconnected second panel. --}}
     <div class="card expense-form-card"><div class="card-body" style="padding:32px;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
             <div style="width:38px;height:38px;border-radius:10px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <i class="fa-solid fa-receipt" style="color:var(--primary);font-size:15px;"></i>
             </div>
             <h3 style="font-size:20px;margin:0;">Add Expense</h3>
         </div>
-        <p class="text-muted mb-16" style="font-size:14px;">Upload a receipt to auto-fill the details below, or enter them yourself.</p>
 
         @if ($errors->any())
         <div class="alert alert-danger">{{ $errors->first() }}</div>
@@ -262,10 +258,12 @@
                                         class="form-control exp-select-native {{ $errors->has('trip_id') ? 'is-invalid' : '' }}" required>
                                     <option value="">Select trip</option>
                                     @foreach ($trips as $trip)
-                                    {{-- data-currency lets the amount field follow the
-                                         trip: pick the Japan trip and it switches to ¥. --}}
+                                    {{-- data-currency: the amount follows the trip's own
+                                         currency (see defaultCurrencyForTrip()). --}}
+                                    @php $tripCur = \App\Http\Controllers\Traveler\ExpenseController::defaultCurrencyForTrip($trip); @endphp
                                     <option value="{{ $trip->id }}"
-                                        data-currency="{{ $trip->destination_currency ?: 'PHP' }}"
+                                        data-currency="{{ $tripCur }}"
+                                        data-symbol="{{ \App\Support\PlaceCatalog::CURRENCY_SYMBOLS[$tripCur] ?? $tripCur }}"
                                         {{ (string) $tripSel === (string) $trip->id ? 'selected' : '' }}>
                                         {{ $tripLabel($trip) }}
                                     </option>
@@ -296,17 +294,17 @@
                              the yen figure alongside — this field used to be peso-only,
                              so every foreign purchase had to be hand-converted. --}}
                         <label class="form-label" for="amount">Amount</label>
-                        <div style="display:flex;gap:8px;">
-                            <select name="amount_currency" id="amount_currency"
-                                    class="form-control" style="max-width:120px;flex-shrink:0;">
-                                @foreach (\App\Support\PlaceCatalog::CURRENCY_SYMBOLS as $code => $symbol)
-                                <option value="{{ $code }}" {{ old('amount_currency', $defaultCurrency ?? 'PHP') === $code ? 'selected' : '' }}>
-                                    {{ $symbol }} {{ $code }}
-                                </option>
-                                @endforeach
-                            </select>
-                            <div class="input-wrapper" style="flex:1;">
-                                <span class="input-icon"><i class="fa-solid fa-coins"></i></span>
+                        {{-- One field. No currency picker: the trip decides it —
+                             its destination's currency if it was converted when
+                             planned, otherwise the traveller's own. The symbol in
+                             front of the number says which. --}}
+                        @php
+                            $amtCur = old('amount_currency', $defaultCurrency ?? home_currency());
+                            $amtSym = \App\Support\PlaceCatalog::CURRENCY_SYMBOLS[$amtCur] ?? $amtCur;
+                        @endphp
+                        <input type="hidden" name="amount_currency" id="amount_currency" value="{{ $amtCur }}">
+                        <div class="input-wrapper">
+                            <span class="input-icon amount-symbol" id="amount-symbol" aria-hidden="true">{{ $amtSym }}</span>
                                 {{-- type=text, not number: a number input rejects the
                                      thousands separators, so grouping is impossible
                                      while typing. The digits-and-one-dot filter below
@@ -317,7 +315,6 @@
                                        value="{{ is_numeric(old('amount')) ? number_format((float) old('amount'), 2) : old('amount') }}"
                                        class="form-control {{ $errors->has('amount') ? 'is-invalid' : '' }}"
                                        placeholder="0.00" required>
-                            </div>
                         </div>
                         <div class="text-muted" style="font-size:11px;margin-top:6px;" id="amount-currency-hint"></div>
                         @error('amount')<div class="form-error">{{ $message }}</div>@enderror
@@ -383,7 +380,7 @@
                 <input type="file" name="receipt" id="receiptSubmit" style="display:none;" accept="image/*,application/pdf">
 
                 <button type="submit" class="btn btn-primary btn-lg btn-block mt-8">
-                    <i class="fa-solid fa-floppy-disk"></i> Save Expense
+                    Save Expense
                 </button>
             </form>
         </div></div>
@@ -514,22 +511,21 @@
     var previewImg     = document.getElementById('dropzonePreviewImg');
     var clearBtn       = document.getElementById('dropzoneClear');
 
-    // Follow the trip: picking the Japan trip switches the amount to ¥, because
-    // that's what the traveller is actually handing over there. Only moves the
-    // selector while it still matches the previous trip's currency, so a manual
-    // choice is never overwritten.
+    // No currency picker any more: the amount is in the selected trip's own
+    // currency (data-currency on each trip option). The hidden input carries
+    // it in the POST; the symbol in front of the number shows it.
+    var symbolEl = document.getElementById('amount-symbol');
+    var symbols  = @json(\App\Support\PlaceCatalog::CURRENCY_SYMBOLS);
+    function setAmountCurrency(code) {
+        if (!currencySelect || !code) return;
+        currencySelect.value = code;
+        if (symbolEl) symbolEl.textContent = symbols[code] || code;
+        updateCurrencyHint();
+    }
     if (tripSelect && currencySelect) {
-        var lastTripCurrency = (tripSelect.selectedOptions[0] || {}).dataset
-            ? tripSelect.selectedOptions[0].dataset.currency : null;
-
         tripSelect.addEventListener('change', function () {
             var opt = tripSelect.selectedOptions[0];
-            var next = opt && opt.dataset ? opt.dataset.currency : null;
-            if (next && currencySelect.value === lastTripCurrency) {
-                currencySelect.value = next;
-                currencySelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            lastTripCurrency = next;
+            if (opt && opt.dataset && opt.dataset.currency) setAmountCurrency(opt.dataset.currency);
         });
     }
 
@@ -542,10 +538,7 @@
             ? 'Entered in ' + code + ' — converted to pesos at today’s rate when saved.'
             : '';
     }
-    if (currencySelect) {
-        currencySelect.addEventListener('change', updateCurrencyHint);
-        updateCurrencyHint();
-    }
+    if (currencySelect) updateCurrencyHint();
 
     // Group the whole part with commas as it is typed, the way the budget field
     // in manual planning does. That one is integer-only; an expense needs the
@@ -681,9 +674,7 @@
                 // The scan reports which currency the receipt was printed in, so
                 // a ¥ receipt lands as yen rather than as the same number in pesos.
                 if (data.currency && currencySelect) {
-                    currencySelect.value = data.currency;
-                    currencySelect.dispatchEvent(new Event('change', { bubbles: true }));
-                    markOcrFilled(currencySelect);
+                    setAmountCurrency(data.currency);
                 }
                 if (data.date)        { dateInput.value   = data.date;   markOcrFilled(dateInput); }
                 if (data.description) { descInput.value   = data.description; markOcrFilled(descInput); }

@@ -22,7 +22,7 @@ class AttractionController extends Controller
         if ($request->filled('region')) {
             $query->where('region', $request->region);
         }
-        $attractions = $query->orderBy('destination')->orderBy('name')->paginate(24)->withQueryString();
+        $attractions = $query->orderBy('destination')->orderBy('name')->paginate(10)->withQueryString(); // 10 per page, like the traveler lists
         $categories  = Attraction::whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
         return view('admin.attractions.index', compact('attractions', 'active', 'categories'));
     }

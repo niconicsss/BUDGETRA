@@ -100,9 +100,8 @@
      to render even when no trip resolves, or there is no way out of here. --}}
 <div x-data="{ view: 'moments' }">
 
-    <button wire:click="backToOverview" type="button" class="moments-back-btn"
-            style="display:flex;align-items:center;gap:8px;background:none;border:none;padding:0 0 16px;font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;">
-        <i class="fa-solid fa-arrow-left" style="font-size:11px;"></i> All Destinations
+    <button wire:click="backToOverview" type="button" class="back-link moments-back-btn">
+        <i class="fa-solid fa-arrow-left"></i> All Destinations
     </button>
 
     @if ($selectedTripId && $this->selectedTrip)
